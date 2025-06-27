@@ -21,12 +21,11 @@
 </script>
 
 <button
+  disabled={disabled}
   onclick={() => {
-    if (!disabled) {
-      handleClick();
-    }
+    handleClick();
   }}
-  class={`${className ?? ""} transition border border-black rounded-lg whitespace-nowrap ${disabled ? "hover:cursor-default text-gray-400 bg-gray-200 active:bg-gray-300" : `${color} ${hoverColor} ${activeColor}`}`}
+  class={`${className ?? ""} transition border border-black rounded-lg whitespace-nowrap disabled:hover:cursor-default disabled:text-gray-400 disabled:bg-gray-200 disabled:active:bg-gray-300 ${!disabled ? `${color} ${hoverColor} ${activeColor}` : ""}`}
 >
   {@render children()}
 </button>
