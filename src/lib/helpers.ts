@@ -155,6 +155,10 @@ const simplifySolution = (solution: string[], index: number) => {
 
 // Adds or adjusts the y rotation at the start of an alg based on the random AUF
 export const adjustYRotation = (alg: string, auf: string) => {
+    alg = alg.trim();
+    if (!alg) {
+        return "";
+    }
     const currRotation = (() => {
         if (alg[0] !== 'y') {
             return 0;
@@ -181,16 +185,12 @@ export const adjustYRotation = (alg: string, auf: string) => {
 
     // Strip away the current rotation, if there is any
     if (alg[0] === 'y') {
-        if (alg[1] === '\'') {
-            alg = alg.slice(2);
-        } else if (alg[1] === '2') {
-            alg = alg.slice(2);
-        } else if (alg[1] === ' ') {
+        if (alg[1] === '\'' || alg[1] === '2') {
             alg = alg.slice(2);
         } else {
-            // For if there is no space after the y, which shouldn't happen -- just for safety
             alg = alg.slice(1);
         }
+        alg = alg.trimStart();
     }
     const newRotation = (() => {
         switch ((currRotation + addedRotation) % 4) {
@@ -334,18 +334,20 @@ export const randomAlgScramble = (alg: string, numRandom: number, randomization:
         case "EPLL":
             const epll = EPLL_ALGS[Math.floor(Math.random() * EPLL_ALGS.length)];
             scramble.push(auf1);
-            scramble.push(epll);
+            scramble.push(faceTurnsOnly(cleanAlg(epll)));
             scramble.push(auf2);
             break;
         case "PLL":
             const pll = PLL_ALGS[Math.floor(Math.random() * PLL_ALGS.length)];
             scramble.push(auf1);
-            scramble.push(pll);
+            scramble.push(faceTurnsOnly(cleanAlg(pll)));
             scramble.push(auf2);
             break;
     }
 
-    scramble.push(reverseMoveString(alg));
+    // Convert to face turns before reversing so rotations in the alg (or randomization
+    // algs) aren't dropped or shifted out of order by reverseMoveString.
+    scramble.push(reverseMoveString(faceTurnsOnly(alg)));
     // Another AUF after the reversed algorithm (so user doesn't always see in same orientation)
     scramble.push(auf3);
 
@@ -365,10 +367,10 @@ export const randomAlgScramble = (alg: string, numRandom: number, randomization:
             }
         }
     }
-    const fullScramble = [faceTurnsOnly(cleanAlg(scramble.join(' '))), ...randomMoves].join(' ');
+    const fullScramble = [cleanAlg(scramble.join(' ')), ...randomMoves].join(' ');
     const cube = min2phase.fromScramble(fullScramble);
     const solution = cleanAlg(min2phase.solve(cube));
-    const withRandom = `${randomMoves.join(' ')} ${solution}`;
+    const withRandom = cleanAlg(`${randomMoves.join(' ')} ${solution}`);
     // Check for merging last random move with first solution move if same face
     const simplified = simplifySolution(withRandom.split(' '), numRandom).join(' ');
     // Return both the scramble and the final random AUF applied (so we can add the necessary
@@ -757,6 +759,7 @@ export const applyMove = (stickers: Stickers, move: string) => {
             break;
         case "d":
             cycleLayer(stickers, "D");
+            cycleLayer(stickers, "E");
             break;
         case "d'":
             cycleLayer(stickers, "D");
