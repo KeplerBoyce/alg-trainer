@@ -80,10 +80,10 @@
   }
 </script>
 
-<div class="flex flex-col items-center divide-y divide-black rounded-lg max-w-3xl mx-auto border border-black min-h-full">
+<div class="flex flex-col items-center divide-y divide-black rounded-lg w-full max-w-3xl mx-auto border border-black">
   {#each allSets as [set, subsets, defaultSet]}
     <div class="w-full p-2">
-      <div class="w-full flex">
+      <div class="w-full flex items-center gap-2 min-w-0">
         <button
           onclick={() => {
             if (setsMinimized[set]) {
@@ -98,57 +98,63 @@
               };
             }
           }}
-          class="flex items-center gap-1 w-full"
+          class="flex items-center gap-1 flex-1 min-w-0 text-left"
+          title={set}
         >
-          <p class="text-2xl font-bold">
-            {set} ({casesStr((() => {
+          <span class="text-lg sm:text-2xl font-bold truncate">
+            {set}
+          </span>
+          <span class="text-sm sm:text-xl font-bold shrink-0 whitespace-nowrap">
+            ({casesStr((() => {
               let count = 0;
               Object.values(subsets).forEach(subset => {
                 count += subset.length;
               });
               return count;
             })())})
-          </p>
-          <Arrow class={`transition ${setsMinimized[set] ? "" : "rotate-180"}`} />
+          </span>
+          <Arrow class={`shrink-0 transition ${setsMinimized[set] ? "" : "rotate-180"}`} />
         </button>
-        
-        <NiceButton
-          handleClick={() => {
-            const newName = getCopyName(set);
-            const clonedSubsets = Object.fromEntries(
-              Object.entries(subsets).map(([k, v]) => [k, [...v]]),
-            );
-            setsMinimized = { ...setsMinimized, [newName]: true };
-            $algsets = {
-              ...$algsets,
-              [newName]: clonedSubsets,
-            };
-          }}
-          className="px-2 text-sm font-bold"
-        >
-          Copy
-        </NiceButton>
-        <NiceButton
-          handleClick={() => {
-            editAlgset(set);
-          }}
-          className="px-2 text-sm font-bold ml-1"
-          disabled={defaultSet}
-        >
-          Edit
-        </NiceButton>
-        <NiceButton
-          handleClick={() => {
-            deleteAlgset(set);
-          }}
-          className="px-2 text-sm font-bold text-white ml-1"
-          color="bg-red-500"
-          hoverColor="hover:bg-red-600"
-          activeColor="active:bg-red-700"
-          disabled={defaultSet}
-        >
-          Delete
-        </NiceButton>
+
+        <div class="flex items-center gap-1 shrink-0">
+          <NiceButton
+            handleClick={() => {
+              const newName = getCopyName(set);
+              const clonedSubsets = Object.fromEntries(
+                Object.entries(subsets).map(([k, v]) => [k, [...v]]),
+              );
+              setsMinimized = { ...setsMinimized, [newName]: true };
+              $algsets = {
+                ...$algsets,
+                [newName]: clonedSubsets,
+              };
+            }}
+            className="px-2 py-1 text-xs sm:text-sm font-bold"
+          >
+            Copy
+          </NiceButton>
+          <NiceButton
+            handleClick={() => {
+              editAlgset(set);
+            }}
+            className="px-2 py-1 text-xs sm:text-sm font-bold"
+            disabled={defaultSet}
+          >
+            Edit
+          </NiceButton>
+          <NiceButton
+            handleClick={() => {
+              deleteAlgset(set);
+            }}
+            className="px-2 py-1 text-xs sm:text-sm font-bold text-white"
+            color="bg-red-500"
+            hoverColor="hover:bg-red-600"
+            activeColor="active:bg-red-700"
+            disabled={defaultSet}
+          >
+            Delete
+          </NiceButton>
+        </div>
       </div>
 
       {#if !setsMinimized[set]}
@@ -175,12 +181,16 @@
                     };
                   }
                 }}
-                class="flex items-center gap-1"
+                class="flex items-center gap-1 w-full min-w-0 text-left"
+                title={subset}
               >
-                <p class="text-xl font-bold">
-                  {subset} ({casesStr(algs.length)})
-                </p>
-                <Arrow class={`transition ${subsetsMinimized[set]?.[subset] ? "" : "rotate-180"}`} />
+                <span class="text-base sm:text-xl font-bold truncate">
+                  {subset}
+                </span>
+                <span class="text-sm sm:text-lg font-bold shrink-0 whitespace-nowrap">
+                  ({casesStr(algs.length)})
+                </span>
+                <Arrow class={`shrink-0 transition ${subsetsMinimized[set]?.[subset] ? "" : "rotate-180"}`} />
               </button>
 
               {#if !subsetsMinimized[set]?.[subset]}

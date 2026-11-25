@@ -3,20 +3,18 @@
   import { casesStr, getInitialStickers, allAlgsets } from "$lib/helpers";
   import { getAlgProgress, getKnowledgeScore } from "$lib/srs";
   import { knowledge, algsets } from "$lib/stores";
-  import { type AlgSetConfig } from "$lib/types";
+  import { type AlgSetConfig, type SelectedAlgs } from "$lib/types";
   import Alg from "./Alg.svelte";
   import Arrow from '~icons/material-symbols/keyboard-arrow-down';
 
   let {
     selected,
     setSelected,
+    className = "",
   }: {
-    selected: {
-      [key: string]: [boolean, string],
-    },
-    setSelected: (x: {
-      [key: string]: [boolean, string],
-    }) => void,
+    selected: SelectedAlgs,
+    setSelected: (x: SelectedAlgs) => void,
+    className?: string,
   } = $props();
 
   // A derived store here just to force reactivity
@@ -41,36 +39,31 @@
     },
   } = $state({});
 
-  // Set of algset names that are fully selected
-  let allSelected: {
-    [key: string]: boolean,
-  } = $derived.by(() => {
-    return Object.fromEntries(allSets.map(([set, subsets]) =>
-        [set, Object.values(subsets).flat().every(a => !!selected[a]?.[0])]));
+  // Selection status per algset
+  let setSelectionState = $derived.by(() => {
+    const map: Record<string, { all: boolean; any: boolean }> = {};
+    allSets.forEach(([set, subsets]) => {
+      const algs = Object.values(subsets).flat();
+      const selectedCount = algs.filter((a) => !!selected[set]?.[a]).length;
+      map[set] = {
+        all: algs.length > 0 && selectedCount === algs.length,
+        any: selectedCount > 0,
+      };
+    });
+    return map;
   });
 
-  // Set of subsets that are fully selected in each algset
-  let subsetsAllSelected: {
-    [key: string]: {
-      [key: string]: boolean,
-    },
-  } = $derived.by(() => {
-    let map: {
-      [key: string]: {
-        [key: string]: boolean,
-      },
-    } = {};
+  // Selection status per subset in each algset
+  let subsetSelectionState = $derived.by(() => {
+    const map: Record<string, Record<string, { all: boolean; any: boolean }>> = {};
     allSets.forEach(([set, subsets]) => {
       map[set] = {};
       Object.entries(subsets).forEach(([subset, algs]) => {
-        let allSelected = true;
-        algs.forEach(a => {
-          if (!selected[a]?.[0]) {
-            allSelected = false;
-            return;
-          }
-        });
-        map[set][subset] = allSelected;
+        const selectedCount = algs.filter((a) => !!selected[set]?.[a]).length;
+        map[set][subset] = {
+          all: algs.length > 0 && selectedCount === algs.length,
+          any: selectedCount > 0,
+        };
       });
     });
     return map;
@@ -97,68 +90,62 @@
   }
 </script>
 
-<div class="flex flex-col w-1/3 min-w-min max-w-[38rem] divide-y divide-black overflow-y-scroll border border-black rounded-lg">
+<div class={`flex-col w-full max-w-[36rem] lg:flex-1 lg:max-w-[36rem] min-w-0 h-full divide-y divide-black overflow-y-auto border border-black rounded-lg ${className || "flex"}`}>
   {#each allSets as [set, subsets]}
-    <div class="p-2">
-      <div class="flex items-center gap-4">
+    <div class="p-1 pr-2">
+      <div class="flex items-center gap-2 sm:gap-3 min-w-0">
         <button
           onclick={() => {
-            if (setsMinimized[set]) {
-              setsMinimized = {
-                ...setsMinimized,
-                [set]: false,
-              };
-            } else {
-              setsMinimized = {
-                ...setsMinimized,
-                [set]: true,
-              };
-            }
+            setsMinimized = {
+              ...setsMinimized,
+              [set]: !setsMinimized[set],
+            };
           }}
-          class="flex items-center gap-1 whitespace-nowrap"
+          class={`flex items-center gap-1 min-w-0 flex-1 text-left px-3 py-2 rounded-lg transition ${
+            setSelectionState[set]?.any
+              ? "bg-purple-100 hover:bg-purple-200 active:bg-purple-300"
+              : "hover:bg-gray-200 active:bg-gray-300"
+          }`}
+          title={set}
         >
-          <p class="text-lg font-bold text-left">
-            {set} ({casesStr((() => {
+          <span class="text-base sm:text-lg font-bold truncate">
+            {set}
+          </span>
+          <span class="text-sm sm:text-base font-bold shrink-0 whitespace-nowrap">
+            ({casesStr((() => {
               let count = 0;
               Object.values(subsets).forEach(subset => {
                 count += subset.length;
               });
               return count;
             })())})
-          </p>
-          <Arrow class={`transition ${setsMinimized[set] ? "" : "rotate-180"}`} />
+          </span>
+          <Arrow class={`shrink-0 transition ${setsMinimized[set] ? "" : "rotate-180"}`} />
         </button>
-        <p class="grow italic whitespace-nowrap">
+        <p class="shrink-0 text-xs sm:text-sm italic whitespace-nowrap">
           {`${setAvgKnowledgeLevel(set)}% learned`}
         </p>
-        <div class="w-[7rem] flex justify-end">
+        <div class="shrink-0 flex justify-end">
           <button
             onclick={() => {
-              // If all are selected, deselect all, otherwise select all
-              if (allSelected[set]) {
-                const newSelected = {...selected};
-                Object.values(subsets).forEach(subset => {
-                  subset.forEach(a => {
-                    newSelected[a] = [false, set];
-                  });
+              const selectAll = !setSelectionState[set]?.all;
+              const nextSetSelected = { ...(selected[set] ?? {}) };
+              Object.values(subsets).forEach(subset => {
+                subset.forEach(a => {
+                  nextSetSelected[a] = selectAll;
                 });
-                setSelected(newSelected);
-              } else {
-                const newSelected = {...selected};
-                Object.values(subsets).forEach(subset => {
-                  subset.forEach(a => {
-                    newSelected[a] = [true, set];
-                  });
-                });
-                setSelected(newSelected);
-              }
+              });
+              setSelected({
+                ...selected,
+                [set]: nextSetSelected,
+              });
             }}
-            class={`border border-black whitespace-nowrap transition px-2 py-1 rounded-lg ${allSelected[set]
+            class={`border border-black whitespace-nowrap transition px-2 py-1 text-xs sm:text-sm rounded-lg ${setSelectionState[set]?.all
               ? "bg-purple-200 hover:bg-purple-300 active:bg-purple-400"
               : "bg-gray-200 hover:bg-gray-300 active:bg-gray-400"}
             `}
           >
-            {allSelected[set] ? "Deselect All" : "Select All"}
+            {setSelectionState[set]?.all ? "Deselect All" : "Select All"}
           </button>
         </div>
       </div>
@@ -166,78 +153,71 @@
         <div class="mt-2 flex flex-col divide-y divide-black rounded-lg border border-black">
           {#each Object.entries(subsets) as [subset, algs]}
             <div class="p-1">
-              <div class="flex items-center gap-4 pl-1">
+              <div class="flex items-center gap-2 min-w-0">
                 <button
                   onclick={() => {
-                    if (subsetsMinimized[set]?.[subset]) {
-                      subsetsMinimized = {
-                        ...subsetsMinimized,
-                        [set]: {
-                          ...subsetsMinimized[set],
-                          [subset]: false,
-                        }
-                      };
-                    } else {
-                      subsetsMinimized = {
-                        ...subsetsMinimized,
-                        [set]: {
-                          ...subsetsMinimized[set],
-                          [subset]: true,
-                        }
-                      };
-                    }
+                    subsetsMinimized = {
+                      ...subsetsMinimized,
+                      [set]: {
+                        ...subsetsMinimized[set],
+                        [subset]: !subsetsMinimized[set]?.[subset],
+                      },
+                    };
                   }}
-                  class="flex items-center gap-1 grow"
+                  class={`flex items-center gap-1 min-w-0 flex-1 text-left px-2 py-1 rounded-lg transition ${
+                    subsetSelectionState[set]?.[subset]?.any
+                      ? "bg-purple-100 hover:bg-purple-200 active:bg-purple-300"
+                      : "hover:bg-gray-200 active:bg-gray-300"
+                  }`}
+                  title={subset}
                 >
-                  <p class="font-bold text-left">
-                    {subset} ({casesStr(algs.length)})
-                  </p>
-                  <Arrow class={`transition ${subsetsMinimized[set]?.[subset] ? "" : "rotate-180"}`} />
+                  <span class="font-bold text-sm sm:text-base truncate">
+                    {subset}
+                  </span>
+                  <span class="font-bold text-xs sm:text-sm shrink-0 whitespace-nowrap">
+                    ({casesStr(algs.length)})
+                  </span>
+                  <Arrow class={`shrink-0 transition ${subsetsMinimized[set]?.[subset] ? "" : "rotate-180"}`} />
                 </button>
                 <button
                   onclick={() => {
-                    // If all are selected, deselect all, otherwise select all
-                    if (subsetsAllSelected[set][subset]) {
-                      const newSelected = {...selected};
-                      algs.forEach(a => {
-                        newSelected[a] = [false, set];
-                      });
-                      setSelected(newSelected);
-                    } else {
-                      const newSelected = {...selected};
-                      algs.forEach(a => {
-                        newSelected[a] = [true, set];
-                      });
-                      setSelected(newSelected);
-                    }
+                    const selectAll = !subsetSelectionState[set]?.[subset]?.all;
+                    const nextSetSelected = { ...(selected[set] ?? {}) };
+                    algs.forEach(a => {
+                      nextSetSelected[a] = selectAll;
+                    });
+                    setSelected({
+                      ...selected,
+                      [set]: nextSetSelected,
+                    });
                   }}
-                  class={`border border-black whitespace-nowrap transition px-2 py-1 rounded-lg ${subsetsAllSelected[set][subset]
+                  class={`shrink-0 border border-black whitespace-nowrap transition px-2 py-1 text-xs sm:text-sm rounded-lg ${subsetSelectionState[set]?.[subset]?.all
                     ? "bg-purple-200 hover:bg-purple-300 active:bg-purple-400"
                     : "bg-gray-200 hover:bg-gray-300 active:bg-gray-400"}
                   `}
                 >
-                  {subsetsAllSelected[set][subset] ? "Deselect All" : "Select All"}
+                  {subsetSelectionState[set]?.[subset]?.all ? "Deselect All" : "Select All"}
                 </button>
               </div>
 
               {#if !subsetsMinimized[set]?.[subset]}
-                <div class="flex flex-wrap">
+                <div class="flex flex-wrap gap-0.5 pt-1">
                   {#each algs as a}
                     <button
                       onclick={() => {
-                        if (selected[a]?.[0]) {
-                          setSelected({
-                            ...selected,
-                            [a]: [false, set],
-                          });
-                        } else {
-                          setSelected({
-                            ...selected,
-                            [a]: [true, set],
-                          });
-                        }
+                        setSelected({
+                          ...selected,
+                          [set]: {
+                            ...(selected[set] ?? {}),
+                            [a]: !selected[set]?.[a],
+                          },
+                        });
                       }}
-                      class={`${selected[a]?.[0] ? "bg-green-200" : ""} w-min p-2`}
+                      class={`w-min p-2 rounded-lg transition ${
+                        selected[set]?.[a]
+                          ? "bg-green-200 hover:bg-green-300 active:bg-green-400"
+                          : "hover:bg-gray-200 active:bg-gray-300"
+                      }`}
                     >
                       <Alg
                         alg={a}

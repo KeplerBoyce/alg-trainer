@@ -5,6 +5,6 @@
 </script>
 
 <Header />
-<div class="w-screen h-screen p-4 pt-24 pb-24 overflow-y-scroll">
+<div class="w-full h-screen px-3 sm:px-4 pt-20 sm:pt-24 pb-6 sm:pb-12 overflow-y-auto">
   {@render children()}
 </div>

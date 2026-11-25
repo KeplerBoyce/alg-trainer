@@ -6,16 +6,13 @@
   import { getInitialStickers, reverseMoveString, adjustYRotation, randomAlgScramble } from "$lib/helpers";
   import { canonicalAlgKey, formatInterval, getAlgProgress, getKnowledgeScore, isAlgDue, reviewAlg, selectNextAlg } from "$lib/srs";
   import { knowledge } from "$lib/stores";
-  import { type AlgSetConfig, type Rating } from "$lib/types";
+  import { type AlgSetConfig, type Rating, type SelectedAlgs } from "$lib/types";
 
   let showSolution = $state(false);
-  // Key is alg, value is tuple of (selected, algset)
-  let selected: {
-    [key: string]: [boolean, string],
-  } = $state({});
-  const setSelected = (x: {
-    [key: string]: [boolean, string],
-  }) => {
+  let mobileTab: "trainer" | "selector" = $state("trainer");
+  // Maps algset -> alg -> selected boolean (independent per set, while learning progress is shared)
+  let selected: SelectedAlgs = $state({});
+  const setSelected = (x: SelectedAlgs) => {
     selected = x;
   }
 
@@ -27,10 +24,12 @@
   // Tuples of alg, algset
   let selectedArr: [string, string][] = $derived.by(() => {
     const arr: [string, string][] = [];
-    Object.keys(selected).forEach((a) => {
-      if (selected[a]?.[0]) {
-        arr.push([a, selected[a][1]]);
-      }
+    Object.entries(selected).forEach(([setName, algs]) => {
+      Object.entries(algs).forEach(([a, isSelected]) => {
+        if (isSelected) {
+          arr.push([a, setName]);
+        }
+      });
     });
     return arr;
   });
@@ -135,14 +134,45 @@
   }
 </script>
 
-<div class="w-full h-full flex justify-center gap-4">
-  <div class="w-min flex flex-col justify-center items-center divide-y divide-black rounded-lg border border-black">
-    <p class="text-lg font-bold p-2">
+<div class="w-full h-full flex flex-col lg:flex-row justify-start lg:justify-center items-center lg:items-stretch gap-3 lg:gap-4">
+  <div class="w-full max-w-[36rem] flex lg:hidden rounded-lg border border-black overflow-hidden shrink-0">
+    <button
+      onclick={() => {
+        mobileTab = "trainer";
+      }}
+      class={`flex-1 py-2 px-3 font-bold text-sm transition ${
+        mobileTab === "trainer"
+          ? "bg-purple-200"
+          : "bg-gray-100 hover:bg-gray-200"
+      }`}
+    >
+      Trainer
+    </button>
+    <button
+      onclick={() => {
+        mobileTab = "selector";
+      }}
+      class={`flex-1 py-2 px-3 font-bold text-sm border-l border-black transition ${
+        mobileTab === "selector"
+          ? "bg-purple-200"
+          : "bg-gray-100 hover:bg-gray-200"
+      }`}
+    >
+      Select Algsets ({selectedArr.length})
+    </button>
+  </div>
+
+  <div
+    class={`w-full max-w-[36rem] lg:w-[34rem] xl:w-[36rem] lg:shrink-0 flex-1 lg:flex-none min-h-0 flex-col justify-between items-center divide-y divide-black rounded-lg border border-black ${
+      mobileTab === "trainer" ? "flex" : "hidden lg:flex"
+    }`}
+  >
+    <p class="w-full text-center text-base sm:text-lg font-bold p-2 shrink-0">
       {selectedArr.length} cases selected{#if selectedArr.length > 0 && dueCount > 0} ({dueCount} due){/if}
     </p>
-    <div class="flex flex-col w-full p-2">
-      <div class="flex gap-2">
-        <p class="font-bold">
+    <div class="flex flex-col w-full p-2 text-sm sm:text-base shrink-0">
+      <div class="flex gap-2 min-w-0">
+        <p class="font-bold shrink-0">
           From set:
         </p>
         {#if selectedArr.length === 0}
@@ -150,13 +180,13 @@
             N/A
           </p>
         {:else}
-          <p>
+          <p class="truncate" title={set}>
             {set}
           </p>
         {/if}
       </div>
-      <div class="flex gap-2">
-        <p class="font-bold">
+      <div class="flex gap-2 min-w-0">
+        <p class="font-bold shrink-0">
           Case knowledge level:
         </p>
         {#if selectedArr.length === 0}
@@ -164,13 +194,13 @@
             N/A
           </p>
         {:else}
-          <p>
+          <p class="truncate">
             {getKnowledgeScore(currentProgress ?? undefined, reviewNow)}/100 ({currentCaseStatus()})
           </p>
         {/if}
       </div>
-      <div class="flex gap-2">
-        <p class="font-bold">
+      <div class="flex gap-2 min-w-0">
+        <p class="font-bold shrink-0">
           Selection knowledge level:
         </p>
         {#if selectedArr.length === 0}
@@ -184,10 +214,10 @@
         {/if}
       </div>
     </div>
-    <div class="w-full grow flex flex-col justify-center items-center gap-6 p-2">
-      <div class="h-full flex items-end">
+    <div class="w-full grow min-h-0 flex flex-col justify-center items-center gap-4 sm:gap-6 p-3 overflow-y-auto">
+      <div class="min-h-[2.5rem] flex items-end justify-center w-full">
         {#if selectedArr.length}
-          <p>
+          <p class="text-center break-words text-sm sm:text-base px-2">
             {scramble}
           </p>
         {/if}
@@ -198,34 +228,35 @@
         initialStickers={getInitialStickers((ALGS_CONFIG as AlgSetConfig)[set]?.initialStickers)}
         hideSolution
       />
-      <div class="h-full">
+      <div class="min-h-[2.75rem] flex items-start justify-center w-full">
         {#if selectedArr.length && !showSolution}
           <NiceButton
             handleClick={() => {
               showSolution = true;
             }}
-            className="p-2"
+            className="px-4 py-2 text-sm sm:text-base"
           >
             Reveal solution (Spacebar)
           </NiceButton>
         {:else}
-          <p>
+          <p class="text-center break-words text-sm sm:text-base px-2">
             {adjustYRotation(alg, auf)}
           </p>
         {/if}
       </div>
-</div>
+    </div>
 
-    <div class="w-full flex gap-2 p-2">
+    <div class="w-full grid grid-cols-2 sm:grid-cols-4 gap-2 p-2 shrink-0">
       <NiceButton
         handleClick={() => updateAndNext(1)}
         color="bg-red-100"
         hoverColor="hover:bg-red-200"
         activeColor="active:bg-red-300"
         disabled={selectedArr.length === 0}
-        className="p-2"
+        className="px-2 py-1.5 flex flex-col items-center justify-center leading-tight text-sm"
       >
-        Didn't know (1){#if nextIntervals} <span class="text-xs opacity-70">({nextIntervals[1]})</span>{/if}
+        <span>Didn't know (1)</span>
+        <span class="text-xs opacity-70">{nextIntervals ? nextIntervals[1] : "\u00A0"}</span>
       </NiceButton>
       <NiceButton
         handleClick={() => updateAndNext(2)}
@@ -233,9 +264,10 @@
         hoverColor="hover:bg-amber-200"
         activeColor="active:bg-amber-300"
         disabled={selectedArr.length === 0}
-        className="p-2"
+        className="px-2 py-1.5 flex flex-col items-center justify-center leading-tight text-sm"
       >
-        Hard (2){#if nextIntervals} <span class="text-xs opacity-70">({nextIntervals[2]})</span>{/if}
+        <span>Hard (2)</span>
+        <span class="text-xs opacity-70">{nextIntervals ? nextIntervals[2] : "\u00A0"}</span>
       </NiceButton>
       <NiceButton
         handleClick={() => updateAndNext(3)}
@@ -243,9 +275,10 @@
         hoverColor="hover:bg-emerald-200"
         activeColor="active:bg-emerald-300"
         disabled={selectedArr.length === 0}
-        className="p-2"
+        className="px-2 py-1.5 flex flex-col items-center justify-center leading-tight text-sm"
       >
-        Good (3){#if nextIntervals} <span class="text-xs opacity-70">({nextIntervals[3]})</span>{/if}
+        <span>Good (3)</span>
+        <span class="text-xs opacity-70">{nextIntervals ? nextIntervals[3] : "\u00A0"}</span>
       </NiceButton>
       <NiceButton
         handleClick={() => updateAndNext(4)}
@@ -253,13 +286,18 @@
         hoverColor="hover:bg-indigo-200"
         activeColor="active:bg-indigo-300"
         disabled={selectedArr.length === 0}
-        className="p-2"
+        className="px-2 py-1.5 flex flex-col items-center justify-center leading-tight text-sm"
       >
-        Easy (4){#if nextIntervals} <span class="text-xs opacity-70">({nextIntervals[4]})</span>{/if}
+        <span>Easy (4)</span>
+        <span class="text-xs opacity-70">{nextIntervals ? nextIntervals[4] : "\u00A0"}</span>
       </NiceButton>
     </div>
   </div>
-  <AlgSelector {selected} {setSelected} />
+  <AlgSelector
+    {selected}
+    {setSelected}
+    className={mobileTab === "selector" ? "flex flex-1 min-h-0" : "hidden lg:flex"}
+  />
 </div>
 
 <svelte:window on:keydown={handleKeydown} on:keyup={handleKeyup} />

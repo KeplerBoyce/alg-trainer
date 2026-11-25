@@ -24,7 +24,7 @@
   let stickers = $derived(getAlgStickers(alg, initialStickers));
 </script>
 
-<div class="flex flex-col items-center gap-4 min-w-min">
+<div class="flex flex-col items-center gap-4 max-w-full">
   {#if netStyle === "FULL"}
     <FullNet {stickers} {small} />
   {:else if netStyle === "LL"}
@@ -34,13 +34,13 @@
   {/if}
 
   {#if !hideSolution}
-    <div class="flex gap-2">
+    <div class="flex gap-2 max-w-full justify-center">
       {#if name}
-        <p class="font-bold">
+        <p class="font-bold shrink-0">
           {name}
         </p>
       {/if}
-      <p class="max-w-full text-left">
+      <p class="max-w-full text-center break-words">
         {alg}
       </p>
     </div>

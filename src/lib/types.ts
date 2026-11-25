@@ -73,3 +73,9 @@ export type AlgProgress = {
 export type KnowledgeMap = {
     [canonicalAlg: string]: AlgProgress,
 };
+
+export type SelectedAlgs = {
+    [set: string]: {
+        [alg: string]: boolean,
+    },
+};
