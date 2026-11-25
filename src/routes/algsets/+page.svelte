@@ -13,7 +13,7 @@
   let allSets = $derived(allAlgsets($algsets));
 
   let modalOpen: boolean = $state(false);
-  let modalAlg: string = $state();
+  let modalAlg: string = $state("");
 
   let createModalOpen: boolean = $state(false);
 
@@ -46,12 +46,12 @@
   let defaultInfo: [
     string,
     string[],
-  ] = $state(["", [""]]);
+  ][] = $state([["", [""]]]);
   // True when an existing set is being edited
   let editingSet: boolean = $state(false);
 
   const editAlgset = (algset: string) => {
-    const info = [];
+    const info: [string, string[]][] = [];
     Object.entries($algsets[algset]).forEach(([subset, algs]) => {
       info.push([subset, algs]);
     });
@@ -104,7 +104,7 @@
           handleClick={() => {
             let newName = set;
             // Set of algset names that are already in use
-            const usedNames = {};
+            const usedNames: Record<string, boolean> = {};
             allSets.forEach(([name]) => {
               usedNames[name] = true;
             });
@@ -197,7 +197,7 @@
   <div class="w-full p-2">
     <NiceButton
       handleClick={() => {
-        defaultInfo = ["", [""]];
+        defaultInfo = [["", [""]]];
         editingSet = false;
         createModalOpen = true;
       }}

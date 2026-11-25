@@ -3,12 +3,13 @@
   import Alg from "$lib/components/Alg.svelte";
   import AlgSelector from "$lib/components/AlgSelector.svelte";
   import NiceButton from "$lib/components/NiceButton.svelte";
-  import { getInitialStickers, reverseMoveString, adjustYRotation, randomAlgScramble, updateKnowledgeEasy, updateKnowledgeForgot, updateKnowledgeGood, updateKnowledgeHard } from "$lib/helpers";
+  import { getInitialStickers, reverseMoveString, adjustYRotation, randomAlgScramble } from "$lib/helpers";
+  import { algCaseKey, formatInterval, getKnowledgeScore, isAlgDue, normalizeAlgProgress, reviewAlg, selectNextAlg } from "$lib/srs";
   import { knowledge } from "$lib/stores";
-  import { type AlgSetConfig } from "$lib/types";
+  import { type AlgSetConfig, type Rating } from "$lib/types";
 
   let showSolution = $state(false);
-  // Tuples of alg, algset
+  // Key is alg, value is tuple of (selected, algset)
   let selected: {
     [key: string]: [boolean, string],
   } = $state({});
@@ -17,6 +18,11 @@
   }) => {
     selected = x;
   }
+
+  // Recent `${set}::${alg}` keys to avoid repeating the same weak cases back-to-back
+  let recentKeys: string[] = $state([]);
+  let reviewNow: number = $state(Date.now());
+  let tieBreaker: number = $state(Math.random());
 
   // Tuples of alg, algset
   let selectedArr: [string, string][] = $derived.by(() => {
@@ -28,22 +34,34 @@
     });
     return arr;
   });
+
   let [alg, set]: [string, string] = $derived.by(() => {
-    if (selectedArr.length === 0) {
-      return ["", ""];
-    }
-    // Sort selected algs in order by knowledge level
-    const arr = [...selectedArr];
-    arr.sort((a: [string, string], b: [string, string]) => {
-      return ($knowledge[a[1]]?.[a[0]] ?? 0) - ($knowledge[b[1]]?.[b[0]] ?? 0);
-    });
-    // Choose alg to be the one with lowest knowledge level, avoiding repeats if possible
-    if (arr.length > 1 && arr[0][0] === prevAlg) {
-      return arr[1];
-    }
-    return arr[0];
+    return selectNextAlg(selectedArr, $knowledge, recentKeys, reviewNow, tieBreaker);
   });
-  let prevAlg: string = $state("");
+
+  let currentProgress = $derived.by(() => {
+    if (!alg) {
+      return null;
+    }
+    return normalizeAlgProgress($knowledge[set]?.[alg], reviewNow);
+  });
+
+  let nextIntervals = $derived.by(() => {
+    if (!alg) {
+      return null;
+    }
+    const entry = $knowledge[set]?.[alg];
+    return {
+      1: formatInterval(reviewAlg(entry, 1, reviewNow).interval),
+      2: formatInterval(reviewAlg(entry, 2, reviewNow).interval),
+      3: formatInterval(reviewAlg(entry, 3, reviewNow).interval),
+      4: formatInterval(reviewAlg(entry, 4, reviewNow).interval),
+    };
+  });
+
+  let dueCount = $derived.by(() => {
+    return selectedArr.filter(([a, s]) => isAlgDue($knowledge[s]?.[a], reviewNow)).length;
+  });
 
   let [scramble, auf]: [string, string] = $derived.by(() => {
     // Ensure that we aren't doing a funny AUF if no alg is selected
@@ -72,25 +90,19 @@
     }
   }
 
-  const updateAndNext = (difficulty: number) => {
+  const updateAndNext = (difficulty: Rating) => {
     if (!alg || !selectedArr.length) {
       return;
     }
-    prevAlg = alg;
+    const now = Date.now();
     // Make sure that there is an object for this set first
     if (!$knowledge[set]) {
       $knowledge[set] = {};
     }
-    // Update knowledge level accordingly
-    if (difficulty === 1) {
-      $knowledge[set][alg] = updateKnowledgeForgot($knowledge[set]?.[alg] ?? 0);
-    } else if (difficulty === 2) {
-      $knowledge[set][alg] = updateKnowledgeHard($knowledge[set]?.[alg] ?? 0);
-    } else if (difficulty === 3) {
-      $knowledge[set][alg] = updateKnowledgeGood($knowledge[set]?.[alg] ?? 0);
-    } else if (difficulty === 4) {
-      $knowledge[set][alg] = updateKnowledgeEasy($knowledge[set]?.[alg] ?? 0);
-    }
+    $knowledge[set][alg] = reviewAlg($knowledge[set]?.[alg], difficulty, now);
+    recentKeys = [...recentKeys.slice(-9), algCaseKey(alg, set)];
+    reviewNow = now;
+    tieBreaker = Math.random();
     showSolution = false;
   }
 
@@ -98,17 +110,28 @@
     let totalKnowledge = 0;
     let numAlgs = 0;
     selectedArr.forEach(([a, s]) => {
-      totalKnowledge += $knowledge[s]?.[a] ?? 0;
+      totalKnowledge += getKnowledgeScore($knowledge[s]?.[a], reviewNow);
       numAlgs += 1;
     });
     return (totalKnowledge / numAlgs).toFixed(1);
+  }
+
+  const currentCaseStatus = () => {
+    if (!currentProgress || currentProgress.lastReview === 0) {
+      return "New";
+    }
+    if (currentProgress.due <= reviewNow) {
+      return "Due";
+    }
+    const daysLeft = (currentProgress.due - reviewNow) / (24 * 60 * 60 * 1000);
+    return `Next in ${formatInterval(daysLeft)}`;
   }
 </script>
 
 <div class="w-full h-full flex justify-center gap-4">
   <div class="w-min flex flex-col justify-center items-center divide-y divide-black rounded-lg border border-black">
     <p class="text-lg font-bold p-2">
-      {selectedArr.length} cases selected
+      {selectedArr.length} cases selected{#if selectedArr.length > 0 && dueCount > 0} ({dueCount} due){/if}
     </p>
     <div class="flex flex-col w-full p-2">
       <div class="flex gap-2">
@@ -135,7 +158,7 @@
           </p>
         {:else}
           <p>
-            {$knowledge[set]?.[alg] ?? 0}/100
+            {getKnowledgeScore($knowledge[set]?.[alg], reviewNow)}/100 ({currentCaseStatus()})
           </p>
         {/if}
       </div>
@@ -188,44 +211,44 @@
 
     <div class="w-full flex gap-2 p-2">
       <NiceButton
-        onclick={() => updateAndNext(1)}
+        handleClick={() => updateAndNext(1)}
         color="bg-gray-200"
         hoverColor="hover:bg-red-200"
         activeColor="active:bg-red-300"
         disabled={selectedArr.length === 0}
         className="p-2"
       >
-        Didn't know (1)
+        Didn't know (1){#if nextIntervals} <span class="text-xs opacity-70">({nextIntervals[1]})</span>{/if}
       </NiceButton>
       <NiceButton
-        onclick={() => updateAndNext(2)}
+        handleClick={() => updateAndNext(2)}
         color="bg-gray-200"
         hoverColor="hover:bg-amber-200"
         activeColor="active:bg-amber-300"
         disabled={selectedArr.length === 0}
         className="p-2"
       >
-        Hard (2)
+        Hard (2){#if nextIntervals} <span class="text-xs opacity-70">({nextIntervals[2]})</span>{/if}
       </NiceButton>
       <NiceButton
-        onclick={() => updateAndNext(3)}
+        handleClick={() => updateAndNext(3)}
         color="bg-gray-200"
         hoverColor="hover:bg-emerald-200"
         activeColor="active:bg-emerald-300"
         disabled={selectedArr.length === 0}
         className="p-2"
       >
-        Good (3)
+        Good (3){#if nextIntervals} <span class="text-xs opacity-70">({nextIntervals[3]})</span>{/if}
       </NiceButton>
       <NiceButton
-        onclick={() => updateAndNext(4)}
+        handleClick={() => updateAndNext(4)}
         color="bg-gray-200"
         hoverColor="hover:bg-indigo-200"
         activeColor="active:bg-indigo-300"
         disabled={selectedArr.length === 0}
         className="p-2"
       >
-        Easy (4)
+        Easy (4){#if nextIntervals} <span class="text-xs opacity-70">({nextIntervals[4]})</span>{/if}
       </NiceButton>
     </div>
   </div>

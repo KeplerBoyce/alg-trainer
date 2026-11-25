@@ -1,6 +1,7 @@
 <script lang="ts">
   import ALGS_CONFIG from "$lib/algs_config.json";
   import { casesStr, getInitialStickers, allAlgsets } from "$lib/helpers";
+  import { getKnowledgeScore } from "$lib/srs";
   import { knowledge, algsets } from "$lib/stores";
   import { type AlgSetConfig } from "$lib/types";
   import Alg from "./Alg.svelte";
@@ -44,25 +45,8 @@
   let allSelected: {
     [key: string]: boolean,
   } = $derived.by(() => {
-    let map: {
-      [key: string]: boolean,
-    } = {};
-    allSets.forEach(([set, subsets]) => {
-      let allSelected = true;
-      Object.values(subsets).forEach(subset => {
-        subset.forEach(a => {
-          if (!selected[a]?.[0]) {
-            allSelected = false;
-            return;
-          }
-        });
-        if (!allSelected) {
-          return;
-        }
-      });
-      map[set] = allSelected;
-    });
-    return map;
+    return Object.fromEntries(allSets.map(([set, subsets]) =>
+        [set, Object.values(subsets).flat().every(a => !!selected[a]?.[0])]));
   });
 
   // Set of subsets that are fully selected in each algset
@@ -93,7 +77,7 @@
   });
 
   const setAvgKnowledgeLevel = (set: string) => {
-    let subsets = [];
+    let subsets: string[][] = [];
     // Find the proper subset by name
     for (let i = 0; i < allSets.length; i++) {
       if (allSets[i][0] === set) {
@@ -106,7 +90,7 @@
     subsets.forEach(subset => {
       subset.forEach(alg => {
         numAlgs += 1;
-        totalKnowledge += $knowledge[set]?.[alg] ?? 0;
+        totalKnowledge += getKnowledgeScore($knowledge[set]?.[alg]);
       });
     });
     return (totalKnowledge / numAlgs).toFixed(1);

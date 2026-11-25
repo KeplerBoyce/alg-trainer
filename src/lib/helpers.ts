@@ -58,22 +58,6 @@ export const algIsValid = (alg: string) => {
     return true;
 }
 
-export const updateKnowledgeForgot = (num: number) => {
-    return Math.max(1, num / 10);
-}
-
-export const updateKnowledgeHard = (num: number) => {
-    return Math.max(1, num -= 10);
-}
-
-export const updateKnowledgeGood = (num: number) => {
-    return Math.min(100, num += 5);
-}
-
-export const updateKnowledgeEasy = (num: number) => {
-    return Math.min(100, num += 20);
-}
-
 export const casesStr = (num: number) => {
     return `${num} case${num != 1 ? "s" : ""}`;
 }
@@ -332,7 +316,7 @@ export const faceTurnsOnly = (alg: string) => {
 }
 
 // Generates a "random" looking scramble to produce the inverse state of an algorithm
-export const randomAlgScramble = (alg: string, numRandom: number, randomization: Randomization) => {
+export const randomAlgScramble = (alg: string, numRandom: number, randomization: Randomization): [string, string] => {
     if (!alg) {
         return ["", ""];
     }

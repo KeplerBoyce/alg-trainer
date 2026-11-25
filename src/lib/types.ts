@@ -57,3 +57,20 @@ export type FaceMapping = {
     L: string,
     D: string,
 }
+
+export type Rating = 1 | 2 | 3 | 4;
+
+export type AlgProgress = {
+    reps: number,
+    interval: number,
+    easeFactor: number,
+    lapses: number,
+    lastReview: number,
+    due: number,
+};
+
+export type KnowledgeMap = {
+    [set: string]: {
+        [alg: string]: AlgProgress | number,
+    },
+};

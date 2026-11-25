@@ -40,7 +40,7 @@
     type="text"
     value={name}
     oninput={(e) => {
-      setName(e.target.value);
+      setName(e.currentTarget.value);
     }}
     class="p-1 rounded-lg border border-black"
     placeholder="Enter a subset name..."
@@ -56,7 +56,7 @@
         value={alg}
         oninput={(e) => {
           const newAlgs = [...algs];
-          newAlgs[i] = e.target.value;
+          newAlgs[i] = e.currentTarget.value;
           setAlgs(newAlgs);
         }}
         class="min-w-0 grow px-1 rounded-lg border border-black"

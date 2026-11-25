@@ -1,11 +1,9 @@
 import { localStorageStore } from "./localStorageStore";
+import { migrateKnowledgeMap } from "./srs";
+import type { KnowledgeMap } from "./types";
 
-// Maps from algset (string) to object mapping alg (string) knowledge level (number 0-100)
-export const knowledge = localStorageStore<{
-    [key: string]: {
-        [key: string]: number,
-    },
-}>("knowledge", {});
+// Maps from algset (string) to object mapping alg (string) to SM-2 progress
+export const knowledge = localStorageStore<KnowledgeMap>("knowledge", {}, migrateKnowledgeMap);
 
 // User-created algsets, algset name maps to object in which subset name maps to alg list
 export const algsets = localStorageStore<{

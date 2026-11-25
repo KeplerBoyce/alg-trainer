@@ -17,7 +17,7 @@
     defaultInfo: [
       string,
       string[],
-    ],
+    ][],
     editing: boolean,
   } = $props();
 
@@ -35,7 +35,7 @@
     if (!name) {
       return false;
     }
-    const usedSubsetNames = {};
+    const usedSubsetNames: Record<string, boolean> = {};
     for (let i = 0; i < subsets.length; i++) {
       let [subset, algs] = subsets[i];
       // Subset names cannot be empty or repeated
@@ -75,7 +75,7 @@
       type="text"
       value={name}
       onchange={(e) => {
-        name = e.target.value;
+        name = e.currentTarget.value;
       }}
       class="p-1 rounded-lg border border-black"
       placeholder="Enter an algset name..."

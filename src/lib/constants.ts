@@ -1,4 +1,4 @@
-import type { Color } from "./types";
+import type { Color, Face, Stickers } from "./types";
 
 export const COLOR_MAP = {
     "WHITE": "bg-white",
@@ -10,7 +10,7 @@ export const COLOR_MAP = {
     "BLANK": "bg-gray-400",
 };
 
-const faceWithColor = (color: Color) => {
+const faceWithColor = (color: Color): Face => {
     return {
         top: {left: color, middle: color, right: color},
         middle: {left: color, middle: color, right: color},
@@ -18,7 +18,7 @@ const faceWithColor = (color: Color) => {
     }
 };
 
-const faceWithTopStrip = (color: Color) => {
+const faceWithTopStrip = (color: Color): Face => {
     return {
         top: {left: color, middle: color, right: color},
         middle: {left: "BLANK", middle: "BLANK", right: "BLANK"},
@@ -26,7 +26,7 @@ const faceWithTopStrip = (color: Color) => {
     }
 }
 
-const faceWithTopCorners = (color: Color) => {
+const faceWithTopCorners = (color: Color): Face => {
     return {
         top: {left: color, middle: "BLANK", right: color},
         middle: {left: "BLANK", middle: "BLANK", right: "BLANK"},
@@ -43,7 +43,7 @@ export const INITIAL_FACE_MAPPING = {
     D: "D",
 };
 
-export const DEFAULT_STICKERS = {
+export const DEFAULT_STICKERS: Stickers = {
     u: faceWithColor("YELLOW"),
     d: faceWithColor("WHITE"),
     l: faceWithColor("RED"),
@@ -52,7 +52,7 @@ export const DEFAULT_STICKERS = {
     b: faceWithColor("BLUE"),
 };
 
-export const STICKERS_LL = {
+export const STICKERS_LL: Stickers = {
     u: faceWithColor("YELLOW"),
     d: faceWithColor("BLANK"),
     l: faceWithTopStrip("RED"),
@@ -61,7 +61,7 @@ export const STICKERS_LL = {
     b: faceWithTopStrip("BLUE"),
 };
 
-export const STICKERS_COLL = {
+export const STICKERS_COLL: Stickers = {
     u: faceWithColor("YELLOW"),
     d: faceWithColor("BLANK"),
     l: faceWithTopCorners("RED"),
@@ -70,7 +70,7 @@ export const STICKERS_COLL = {
     b: faceWithTopCorners("BLUE"),
 };
 
-export const STICKERS_OLL = {
+export const STICKERS_OLL: Stickers = {
     u: faceWithColor("YELLOW"),
     d: faceWithColor("BLANK"),
     l: faceWithColor("BLANK"),
