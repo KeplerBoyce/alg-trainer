@@ -71,6 +71,14 @@
   });
 
   const handleKeydown = (event: KeyboardEvent) => {
+    if (event.key === ' ') {
+      // Prevent focused buttons from toggling and stop page scrolling
+      event.preventDefault();
+      if (!event.repeat) {
+        showSolution = true;
+      }
+      return;
+    }
     // Prevent repetition when user is holding down keys
     if (event.repeat) {
       return;
@@ -83,9 +91,12 @@
       updateAndNext(3);
     } else if (event.key === '4') {
       updateAndNext(4);
-    } else if (event.key === ' ') {
-      // Reveal solution on spacebar press
-      showSolution = true;
+    }
+  }
+
+  const handleKeyup = (event: KeyboardEvent) => {
+    if (event.key === ' ') {
+      event.preventDefault();
     }
   }
 
@@ -251,4 +262,4 @@
   <AlgSelector {selected} {setSelected} />
 </div>
 
-<svelte:window on:keydown={handleKeydown} />
+<svelte:window on:keydown={handleKeydown} on:keyup={handleKeyup} />
