@@ -4,7 +4,7 @@
   import AlgSelector from "$lib/components/AlgSelector.svelte";
   import NiceButton from "$lib/components/NiceButton.svelte";
   import { getInitialStickers, reverseMoveString, adjustYRotation, randomAlgScramble } from "$lib/helpers";
-  import { algCaseKey, formatInterval, getKnowledgeScore, isAlgDue, normalizeAlgProgress, reviewAlg, selectNextAlg } from "$lib/srs";
+  import { canonicalAlgKey, formatInterval, getAlgProgress, getKnowledgeScore, isAlgDue, reviewAlg, selectNextAlg } from "$lib/srs";
   import { knowledge } from "$lib/stores";
   import { type AlgSetConfig, type Rating } from "$lib/types";
 
@@ -19,7 +19,7 @@
     selected = x;
   }
 
-  // Recent `${set}::${alg}` keys to avoid repeating the same weak cases back-to-back
+  // Recent canonical algorithm keys to avoid repeating the same weak cases back-to-back
   let recentKeys: string[] = $state([]);
   let reviewNow: number = $state(Date.now());
   let tieBreaker: number = $state(Math.random());
@@ -43,24 +43,23 @@
     if (!alg) {
       return null;
     }
-    return normalizeAlgProgress($knowledge[set]?.[alg], reviewNow);
+    return getAlgProgress($knowledge, alg);
   });
 
   let nextIntervals = $derived.by(() => {
-    if (!alg) {
+    if (!currentProgress) {
       return null;
     }
-    const entry = $knowledge[set]?.[alg];
     return {
-      1: formatInterval(reviewAlg(entry, 1, reviewNow).interval),
-      2: formatInterval(reviewAlg(entry, 2, reviewNow).interval),
-      3: formatInterval(reviewAlg(entry, 3, reviewNow).interval),
-      4: formatInterval(reviewAlg(entry, 4, reviewNow).interval),
+      1: formatInterval(reviewAlg(currentProgress, 1, reviewNow).interval),
+      2: formatInterval(reviewAlg(currentProgress, 2, reviewNow).interval),
+      3: formatInterval(reviewAlg(currentProgress, 3, reviewNow).interval),
+      4: formatInterval(reviewAlg(currentProgress, 4, reviewNow).interval),
     };
   });
 
   let dueCount = $derived.by(() => {
-    return selectedArr.filter(([a, s]) => isAlgDue($knowledge[s]?.[a], reviewNow)).length;
+    return selectedArr.filter(([a]) => isAlgDue(getAlgProgress($knowledge, a), reviewNow)).length;
   });
 
   let [scramble, auf]: [string, string] = $derived.by(() => {
@@ -95,12 +94,9 @@
       return;
     }
     const now = Date.now();
-    // Make sure that there is an object for this set first
-    if (!$knowledge[set]) {
-      $knowledge[set] = {};
-    }
-    $knowledge[set][alg] = reviewAlg($knowledge[set]?.[alg], difficulty, now);
-    recentKeys = [...recentKeys.slice(-9), algCaseKey(alg, set)];
+    const key = canonicalAlgKey(alg);
+    $knowledge[key] = reviewAlg(getAlgProgress($knowledge, alg), difficulty, now);
+    recentKeys = [...recentKeys.slice(-9), key];
     reviewNow = now;
     tieBreaker = Math.random();
     showSolution = false;
@@ -109,8 +105,8 @@
   const selectionKnowledgeLevel = () => {
     let totalKnowledge = 0;
     let numAlgs = 0;
-    selectedArr.forEach(([a, s]) => {
-      totalKnowledge += getKnowledgeScore($knowledge[s]?.[a], reviewNow);
+    selectedArr.forEach(([a]) => {
+      totalKnowledge += getKnowledgeScore(getAlgProgress($knowledge, a), reviewNow);
       numAlgs += 1;
     });
     return (totalKnowledge / numAlgs).toFixed(1);
@@ -158,7 +154,7 @@
           </p>
         {:else}
           <p>
-            {getKnowledgeScore($knowledge[set]?.[alg], reviewNow)}/100 ({currentCaseStatus()})
+            {getKnowledgeScore(currentProgress ?? undefined, reviewNow)}/100 ({currentCaseStatus()})
           </p>
         {/if}
       </div>

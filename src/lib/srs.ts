@@ -13,6 +13,14 @@ export const FORGOT_INTERVAL_DAYS = 2 / (24 * 60);
 
 const SCORE_SCALE_DAYS = 30;
 
+/**
+ * Normalizes an algorithm string so identical move sequences (e.g. differing only
+ * by grouping parentheses or whitespace) share progress across algsets.
+ */
+export const canonicalAlgKey = (alg: string): string => {
+    return alg.replace(/[\(\)]/g, "").replace(/\s+/g, " ").trim();
+};
+
 export const createNewProgress = (): AlgProgress => ({
     reps: 0,
     interval: 0,
@@ -22,61 +30,11 @@ export const createNewProgress = (): AlgProgress => ({
     due: 0,
 });
 
-const legacyScoreToInterval = (score: number): number => {
-    const clamped = Math.min(100, Math.max(1, score));
-    const days = Math.exp((clamped / 100) * Math.log1p(SCORE_SCALE_DAYS)) - 1;
-    return Math.max(0.25, Number(days.toFixed(3)));
-};
-
-export const normalizeAlgProgress = (
-    entry: AlgProgress | number | undefined,
-    now = Date.now(),
-): AlgProgress => {
-    if (entry === undefined || entry === null) {
+export const getAlgProgress = (knowledgeMap: KnowledgeMap, alg: string): AlgProgress => {
+    if (!alg) {
         return createNewProgress();
     }
-    if (typeof entry === "number") {
-        if (!Number.isFinite(entry) || entry <= 0) {
-            return createNewProgress();
-        }
-        const interval = legacyScoreToInterval(entry);
-        return {
-            reps: Math.max(1, Math.round(entry / 25)),
-            interval,
-            easeFactor: DEFAULT_EASE,
-            lapses: 0,
-            lastReview: now,
-            due: now + interval * DAY_MS,
-        };
-    }
-    return {
-        reps: typeof entry.reps === "number" ? entry.reps : 0,
-        interval: typeof entry.interval === "number" ? entry.interval : 0,
-        easeFactor: typeof entry.easeFactor === "number" ? entry.easeFactor : DEFAULT_EASE,
-        lapses: typeof entry.lapses === "number" ? entry.lapses : 0,
-        lastReview: typeof entry.lastReview === "number" ? entry.lastReview : 0,
-        due: typeof entry.due === "number" ? entry.due : 0,
-    };
-};
-
-export const migrateKnowledgeMap = (raw: unknown, now = Date.now()): KnowledgeMap => {
-    if (!raw || typeof raw !== "object") {
-        return {};
-    }
-    const migrated: KnowledgeMap = {};
-    for (const [setName, algs] of Object.entries(raw as Record<string, unknown>)) {
-        if (!algs || typeof algs !== "object") {
-            continue;
-        }
-        migrated[setName] = {};
-        for (const [alg, entry] of Object.entries(algs as Record<string, unknown>)) {
-            migrated[setName][alg] = normalizeAlgProgress(
-                entry as AlgProgress | number | undefined,
-                now,
-            );
-        }
-    }
-    return migrated;
+    return knowledgeMap[canonicalAlgKey(alg)] ?? createNewProgress();
 };
 
 /**
@@ -84,20 +42,20 @@ export const migrateKnowledgeMap = (raw: unknown, now = Date.now()): KnowledgeMa
  * 1 = Didn't know, 2 = Hard, 3 = Good, 4 = Easy.
  */
 export const reviewAlg = (
-    entry: AlgProgress | number | undefined,
+    prev: AlgProgress | undefined,
     rating: Rating,
     now = Date.now(),
 ): AlgProgress => {
-    const prev = normalizeAlgProgress(entry, now);
-    let reps = prev.reps;
-    let interval = prev.interval;
-    let easeFactor = prev.easeFactor;
-    let lapses = prev.lapses;
+    const current = prev ?? createNewProgress();
+    let reps = current.reps;
+    let interval = current.interval;
+    let easeFactor = current.easeFactor;
+    let lapses = current.lapses;
 
     switch (rating) {
         case 1:
             reps = 0;
-            if (prev.lastReview > 0) {
+            if (current.lastReview > 0) {
                 lapses += 1;
             }
             easeFactor = Math.max(MIN_EASE, Number((easeFactor - 0.2).toFixed(2)));
@@ -105,37 +63,37 @@ export const reviewAlg = (
             break;
         case 2:
             easeFactor = Math.max(MIN_EASE, Number((easeFactor - 0.15).toFixed(2)));
-            if (prev.reps === 0) {
+            if (current.reps === 0) {
                 reps = 1;
                 interval = 0.5;
             } else {
                 reps += 1;
-                interval = Math.max(prev.interval * 1.2, prev.interval + 0.25);
+                interval = Math.max(current.interval * 1.2, current.interval + 0.25);
             }
             break;
         case 3:
-            if (prev.reps === 0) {
+            if (current.reps === 0) {
                 reps = 1;
                 interval = 1;
-            } else if (prev.reps === 1) {
+            } else if (current.reps === 1) {
                 reps = 2;
                 interval = 3;
             } else {
                 reps += 1;
-                interval = prev.interval * easeFactor;
+                interval = current.interval * easeFactor;
             }
             break;
         case 4:
             easeFactor = Math.min(MAX_EASE, Number((easeFactor + 0.15).toFixed(2)));
-            if (prev.reps === 0) {
+            if (current.reps === 0) {
                 reps = 1;
                 interval = 4;
-            } else if (prev.reps === 1) {
+            } else if (current.reps === 1) {
                 reps = 2;
                 interval = 6;
             } else {
                 reps += 1;
-                interval = prev.interval * easeFactor * 1.3;
+                interval = current.interval * easeFactor * 1.3;
             }
             break;
     }
@@ -157,17 +115,10 @@ export const reviewAlg = (
  * scheduled interval and decays gradually once overdue.
  */
 export const getKnowledgeScore = (
-    entry: AlgProgress | number | undefined,
+    progress: AlgProgress | undefined,
     now = Date.now(),
 ): number => {
-    if (typeof entry === "number") {
-        if (!Number.isFinite(entry) || entry <= 0) {
-            return 0;
-        }
-        return Math.min(100, Math.max(1, Math.round(entry)));
-    }
-    const progress = normalizeAlgProgress(entry, now);
-    if (progress.lastReview === 0 || progress.interval <= 0) {
+    if (!progress || progress.lastReview === 0 || progress.interval <= 0) {
         return 0;
     }
 
@@ -181,12 +132,8 @@ export const getKnowledgeScore = (
     return Math.min(100, Math.max(1, Math.round(base * retention)));
 };
 
-export const isAlgDue = (
-    entry: AlgProgress | number | undefined,
-    now = Date.now(),
-): boolean => {
-    const progress = normalizeAlgProgress(entry, now);
-    return progress.lastReview > 0 && progress.due <= now;
+export const isAlgDue = (progress: AlgProgress | undefined, now = Date.now()): boolean => {
+    return !!progress && progress.lastReview > 0 && progress.due <= now;
 };
 
 export const formatInterval = (days: number): string => {
@@ -207,8 +154,6 @@ export const formatInterval = (days: number): string => {
     }
     return `${Number((days / 365).toFixed(1))}y`;
 };
-
-export const algCaseKey = (alg: string, set: string): string => `${set}::${alg}`;
 
 /**
  * Selects the next algorithm from `selectedArr` prioritizing:
@@ -234,17 +179,17 @@ export const selectNextAlg = (
     const cooldownSize = Math.min(3, Math.floor(selectedArr.length / 2));
     const cooldownSet = new Set(recentKeys.slice(-cooldownSize));
 
-    let eligible = selectedArr.filter(([alg, set]) => !cooldownSet.has(algCaseKey(alg, set)));
+    let eligible = selectedArr.filter(([alg]) => !cooldownSet.has(canonicalAlgKey(alg)));
     if (eligible.length === 0 && recentKeys.length > 0) {
         const lastKey = recentKeys[recentKeys.length - 1];
-        eligible = selectedArr.filter(([alg, set]) => algCaseKey(alg, set) !== lastKey);
+        eligible = selectedArr.filter(([alg]) => canonicalAlgKey(alg) !== lastKey);
     }
     if (eligible.length === 0) {
         eligible = selectedArr;
     }
 
     const scored = eligible.map(([alg, set]) => {
-        const progress = normalizeAlgProgress(knowledgeMap[set]?.[alg], now);
+        const progress = getAlgProgress(knowledgeMap, alg);
         let priority: number;
 
         if (progress.lastReview === 0) {
@@ -271,4 +216,3 @@ export const selectNextAlg = (
     const chosenIndex = Math.floor(clampedSeed * topBand.length);
     return topBand[chosenIndex].pair;
 };
-

@@ -1,7 +1,7 @@
 <script lang="ts">
   import ALGS_CONFIG from "$lib/algs_config.json";
   import { casesStr, getInitialStickers, allAlgsets } from "$lib/helpers";
-  import { getKnowledgeScore } from "$lib/srs";
+  import { getAlgProgress, getKnowledgeScore } from "$lib/srs";
   import { knowledge, algsets } from "$lib/stores";
   import { type AlgSetConfig } from "$lib/types";
   import Alg from "./Alg.svelte";
@@ -90,7 +90,7 @@
     subsets.forEach(subset => {
       subset.forEach(alg => {
         numAlgs += 1;
-        totalKnowledge += getKnowledgeScore($knowledge[set]?.[alg]);
+        totalKnowledge += getKnowledgeScore(getAlgProgress($knowledge, alg));
       });
     });
     return (totalKnowledge / numAlgs).toFixed(1);

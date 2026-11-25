@@ -70,7 +70,5 @@ export type AlgProgress = {
 };
 
 export type KnowledgeMap = {
-    [set: string]: {
-        [alg: string]: AlgProgress | number,
-    },
+    [canonicalAlg: string]: AlgProgress,
 };

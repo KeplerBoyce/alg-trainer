@@ -1,15 +1,10 @@
 import { writable } from "svelte/store";
 
-export function localStorageStore<T>(key: string, initialValue: T, migrate?: (value: unknown) => T) {
-  const parseValue = (raw: string): T => {
-    const parsed: unknown = JSON.parse(raw);
-    return migrate ? migrate(parsed) : (parsed as T);
-  };
-
+export function localStorageStore<T>(key: string, initialValue: T) {
   let storedValue: T;
   if (typeof window !== 'undefined') {
     const item = localStorage.getItem(key);
-    storedValue = item ? parseValue(item) : initialValue;
+    storedValue = item ? (JSON.parse(item) as T) : initialValue;
   } else {
     storedValue = initialValue;
   }
@@ -23,7 +18,7 @@ export function localStorageStore<T>(key: string, initialValue: T, migrate?: (va
 
     const handleStorageChange = (event: StorageEvent) => {
       if (event.key === key && event.newValue !== null) {
-        store.set(parseValue(event.newValue));
+        store.set(JSON.parse(event.newValue) as T);
       }
     };
 

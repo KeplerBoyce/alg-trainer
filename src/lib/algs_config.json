@@ -18,5 +18,10 @@
     "netStyle": "LL",
     "randomization": "AUF",
     "initialStickers": "LL"
+  },
+  "ZBLL": {
+    "netStyle": "LL",
+    "randomization": "AUF",
+    "initialStickers": "LL"
   }
 }
