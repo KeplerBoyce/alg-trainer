@@ -27,35 +27,45 @@ export const allAlgsets = (userSets: {
     return allSets;
 }
 
+const VALID_MOVE_RE = /^[FRUBLDMSEfrubldxyz](?:'|2'?)?$/;
+
+export const validateAlg = (alg: string): string | null => {
+    const trimmed = alg.trim();
+    if (!trimmed) {
+        return "Algorithm cannot be empty.";
+    }
+
+    let parenDepth = 0;
+    for (const ch of trimmed) {
+        if (ch === "(") {
+            parenDepth += 1;
+        } else if (ch === ")") {
+            parenDepth -= 1;
+            if (parenDepth < 0) {
+                return "Parentheses are not balanced.";
+            }
+        }
+    }
+    if (parenDepth !== 0) {
+        return "Parentheses are not balanced.";
+    }
+
+    const tokens = trimmed.replace(/[()]/g, " ").trim().split(/\s+/).filter(Boolean);
+    if (tokens.length === 0) {
+        return "Algorithm must contain at least one move.";
+    }
+
+    for (const token of tokens) {
+        if (!VALID_MOVE_RE.test(token)) {
+            return `Invalid move "${token}". Allowed moves: F R U B L D M S E f r u b l d x y z with optional ' or 2.`;
+        }
+    }
+
+    return null;
+}
+
 export const algIsValid = (alg: string) => {
-    if (!alg) {
-        return false;
-    }
-    // True when the next character must be a valid move starting character
-    let mustStartMove = true;
-    const startingChars = "FRUBLDMSEfrubldxyz";
-    for (let i = 0; i < alg.length; i++) {
-        // Skip spaces and parentheses for simplicity here
-        if (alg[i] === ' ' || alg[i] === '(' || alg[i] === ')') {
-            continue;
-        }
-        if (mustStartMove && startingChars.indexOf(alg[i]) < 0) {
-            // Invalid starting character of move
-            return false;
-        } else if (mustStartMove) {
-            mustStartMove = false;
-        } else if (startingChars.indexOf(alg[i]) >= 0) {
-            mustStartMove = false;
-        } else if (alg[i] === '2') {
-            continue;
-        } else if (alg[i] === '\'') {
-            mustStartMove = true;
-        } else {
-            // Invalid second character of move
-            return false;
-        }
-    }
-    return true;
+    return validateAlg(alg) === null;
 }
 
 export const casesStr = (num: number) => {
@@ -101,8 +111,8 @@ export const getInitialStickers = (initialStickers?: InitialStickerType) => {
 }
 
 const cleanAlg = (alg: string) => {
-    // Remove parentheseses
-    alg = alg.replace(/[\(\)]/g, '');
+    // Replace parentheses with spaces so adjacent groups stay separated
+    alg = alg.replace(/[\(\)]/g, ' ');
     // Replace all whitespace with single spaces (remove double spaces)
     alg = alg.replace(/\s+/g, ' ');
     // Trim leading and trailing whitespace

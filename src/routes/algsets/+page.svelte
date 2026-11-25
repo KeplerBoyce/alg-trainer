@@ -52,9 +52,8 @@
   const editAlgset = (algset: string) => {
     const info: [string, string[]][] = [];
     Object.entries($algsets[algset]).forEach(([subset, algs]) => {
-      info.push([subset, algs]);
+      info.push([subset, [...algs]]);
     });
-    console.log(info)
     defaultInfo = info;
     defaultName = algset;
     editingSet = true;
@@ -62,8 +61,22 @@
   }
 
   const deleteAlgset = (algset: string) => {
-    delete $algsets[algset];
-    $algsets = {...$algsets};
+    const next = { ...$algsets };
+    delete next[algset];
+    $algsets = next;
+  }
+
+  const getCopyName = (baseName: string) => {
+    const usedNames = new Set(allSets.map(([name]) => name));
+    const candidate = `${baseName} (Copy)`;
+    if (!usedNames.has(candidate)) {
+      return candidate;
+    }
+    let idx = 2;
+    while (usedNames.has(`${baseName} (Copy ${idx})`)) {
+      idx += 1;
+    }
+    return `${baseName} (Copy ${idx})`;
   }
 </script>
 
@@ -101,44 +114,41 @@
         
         <NiceButton
           handleClick={() => {
-            let newName = set;
-            // Set of algset names that are already in use
-            const usedNames: Record<string, boolean> = {};
-            allSets.forEach(([name]) => {
-              usedNames[name] = true;
-            });
-            // Keep adding asterisks until the name isn't used (can't have duplicate names)
-            while (usedNames[newName]) {
-              newName += '*';
-            }
-            setsMinimized[newName] = true;
-            $algsets[newName] = subsets;
+            const newName = getCopyName(set);
+            const clonedSubsets = Object.fromEntries(
+              Object.entries(subsets).map(([k, v]) => [k, [...v]]),
+            );
+            setsMinimized = { ...setsMinimized, [newName]: true };
+            $algsets = {
+              ...$algsets,
+              [newName]: clonedSubsets,
+            };
           }}
-          className="px-2 text-sm font-bold mr-1"
+          className="px-2 text-sm font-bold"
         >
           Copy
         </NiceButton>
-        {#if !defaultSet}
-          <NiceButton
-            handleClick={() => {
-              editAlgset(set);
-            }}
-            className="px-2 text-sm font-bold mr-1"
-          >
-            Edit
-          </NiceButton>
-          <NiceButton
-            handleClick={() => {
-              deleteAlgset(set);
-            }}
-            className="px-2 text-sm font-bold text-white"
-            color="bg-red-500"
-            hoverColor="hover:bg-red-600"
-            activeColor="active:bg-red-700"
-          >
-            Delete
-          </NiceButton>
-        {/if}
+        <NiceButton
+          handleClick={() => {
+            editAlgset(set);
+          }}
+          className="px-2 text-sm font-bold ml-1"
+          disabled={defaultSet}
+        >
+          Edit
+        </NiceButton>
+        <NiceButton
+          handleClick={() => {
+            deleteAlgset(set);
+          }}
+          className="px-2 text-sm font-bold text-white ml-1"
+          color="bg-red-500"
+          hoverColor="hover:bg-red-600"
+          activeColor="active:bg-red-700"
+          disabled={defaultSet}
+        >
+          Delete
+        </NiceButton>
       </div>
 
       {#if !setsMinimized[set]}
@@ -190,13 +200,11 @@
   <div class="w-full p-2">
     <NiceButton
       handleClick={() => {
+        defaultName = "";
         defaultInfo = [["", [""]]];
         editingSet = false;
         createModalOpen = true;
       }}
-      color="bg-teal-200"
-      hoverColor="hover:bg-teal-300"
-      activeColor="active:bg-teal-400"
       className="w-full px-3 py-2 font-bold"
     >
       Create New Algset

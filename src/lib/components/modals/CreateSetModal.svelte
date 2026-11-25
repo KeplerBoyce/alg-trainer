@@ -1,13 +1,13 @@
 <script lang="ts">
   import CreateSubset from "./CreateSubset.svelte";
   import NiceButton from "$lib/components/NiceButton.svelte";
-  import { algIsValid } from "$lib/helpers";
+  import { allAlgsets, validateAlg } from "$lib/helpers";
   import { algsets } from "$lib/stores";
 
   let {
     open,
     close,
-    defaultName, // The values to fill in initially, in case we're editing 
+    defaultName, // The values to fill in initially, in case we're editing
     defaultInfo,
     editing,
   }: {
@@ -22,6 +22,7 @@
   } = $props();
 
   let name: string = $state("");
+  let nameTouched: boolean = $state(false);
 
   // Array of tuples of (subset name, algs)
   let subsets: [
@@ -29,40 +30,109 @@
     string[],
   ][] = $state([["", [""]]]);
 
-  // Determines whether the set is valid to create
-  let valid: boolean = $derived.by(() => {
-    // Name cannot be empty
-    if (!name) {
-      return false;
+  let existingSetNames = $derived.by(() => {
+    const names = new Set(allAlgsets($algsets).map(([setName]) => setName));
+    if (editing) {
+      names.delete(defaultName);
     }
-    const usedSubsetNames: Record<string, boolean> = {};
-    for (let i = 0; i < subsets.length; i++) {
-      let [subset, algs] = subsets[i];
-      // Subset names cannot be empty or repeated
-      if (!subset || usedSubsetNames[subset]) {
-        return false;
-      }
-      for (let j = 0; j < algs.length; j++) {
-        // Algs must be valid
-        if (!algIsValid(algs[j])) {
-          return false;
-        }
-      }
-      usedSubsetNames[subset] = true;
-    }
-    return true;
+    return names;
   });
 
-  // To clear info when the modal is first opened
+  let validation = $derived.by(() => {
+    const trimmedName = name.trim();
+    let setError: string | null = null;
+    if (!trimmedName) {
+      setError = "Algset name is required";
+    } else if (existingSetNames.has(trimmedName)) {
+      setError = `An algset named "${trimmedName}" already exists`;
+    }
+
+    const subsetNameCounts: Record<string, number> = {};
+    for (const [subset] of subsets) {
+      const key = subset.trim();
+      if (key) {
+        subsetNameCounts[key] = (subsetNameCounts[key] ?? 0) + 1;
+      }
+    }
+
+    const subsetNameErrors: (string | null)[] = [];
+    const subsetAlgErrors: (string | null)[][] = [];
+    const summary: string[] = [];
+
+    if (setError) {
+      summary.push(setError);
+    }
+
+    let emptySubsetCount = 0;
+    let duplicateSubsetCount = 0;
+    let emptyAlgCount = 0;
+    let invalidAlgCount = 0;
+
+    for (let i = 0; i < subsets.length; i++) {
+      const [subset, algs] = subsets[i];
+      const trimmedSubset = subset.trim();
+      let subErr: string | null = null;
+      if (!trimmedSubset) {
+        subErr = "Subset name is required";
+        emptySubsetCount += 1;
+      } else if (subsetNameCounts[trimmedSubset] > 1) {
+        subErr = `Duplicate subset name "${trimmedSubset}"`;
+        duplicateSubsetCount += 1;
+      }
+      subsetNameErrors.push(subErr);
+
+      const errList: (string | null)[] = [];
+      for (const alg of algs) {
+        const algErr = validateAlg(alg);
+        errList.push(algErr);
+        if (algErr) {
+          if (!alg.trim()) {
+            emptyAlgCount += 1;
+          } else {
+            invalidAlgCount += 1;
+          }
+        }
+      }
+      subsetAlgErrors.push(errList);
+    }
+
+    if (emptySubsetCount > 0) {
+      summary.push(`${emptySubsetCount} subset${emptySubsetCount === 1 ? " needs" : "s need"} a name`);
+    }
+    if (duplicateSubsetCount > 0) {
+      summary.push("Subset names must be unique");
+    }
+    if (emptyAlgCount > 0) {
+      summary.push(`${emptyAlgCount} algorithm${emptyAlgCount === 1 ? " is" : "s are"} empty`);
+    }
+    if (invalidAlgCount > 0) {
+      summary.push(`${invalidAlgCount} algorithm${invalidAlgCount === 1 ? " has" : "s have"} invalid notation`);
+    }
+
+    return {
+      valid: summary.length === 0,
+      setError,
+      subsetNameErrors,
+      subsetAlgErrors,
+      summary,
+    };
+  });
+
+  const showSetError = $derived(
+    !!validation.setError && (nameTouched || name.trim().length > 0),
+  );
+
+  // Reset modal working state whenever the modal opens
   $effect(() => {
     if (open) {
       name = defaultName;
-      subsets = defaultInfo;
+      nameTouched = false;
+      subsets = defaultInfo.map(([subset, algs]) => [subset, [...algs]]);
     }
   });
 </script>
 
-<div class="max-h-[80vh] border border-black bg-white p-8 rounded-xl flex flex-col gap-2 w-32rem max-w-[90vw]">
+<div class="max-h-[80vh] border border-black bg-white p-8 rounded-xl flex flex-col gap-2 w-[32rem] max-w-[90vw]">
   <h1 class="font-bold text-2xl text-center mb-2">
     {editing ? "Editing Algset" : "New Algset"}
   </h1>
@@ -74,12 +144,19 @@
     <input
       type="text"
       value={name}
-      onchange={(e) => {
+      oninput={(e) => {
+        nameTouched = true;
         name = e.currentTarget.value;
       }}
-      class="p-1 rounded-lg border border-black"
+      onblur={() => {
+        nameTouched = true;
+      }}
+      class={`p-1 rounded-lg border ${showSetError ? "border-red-500 bg-red-50" : "border-black"}`}
       placeholder="Enter an algset name..."
     >
+    {#if showSetError}
+      <p class="text-xs text-red-600">{validation.setError}</p>
+    {/if}
   </div>
 
   <div class="flex flex-col divide-y divide-black rounded-lg border border-black overflow-y-hidden">
@@ -90,6 +167,7 @@
       {#each subsets as [subset, algs], i}
         <div class="px-2 pt-2 pb-4">
           <CreateSubset
+            {open}
             name={subset}
             setName={(x) => {
               subsets[i][0] = x;
@@ -104,6 +182,8 @@
               newSubsets.splice(i, 1);
               subsets = newSubsets;
             }}
+            nameError={validation.subsetNameErrors[i]}
+            algErrors={validation.subsetAlgErrors[i]}
           />
         </div>
       {/each}
@@ -111,7 +191,7 @@
     <div class="p-1">
       <NiceButton
         handleClick={() => {
-          subsets = [...subsets, ["", [""]]]
+          subsets = [...subsets, ["", [""]]];
         }}
         className="w-full"
       >
@@ -120,27 +200,45 @@
     </div>
   </div>
 
+  {#if !validation.valid}
+    <div class="rounded-lg border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-700">
+      <p class="font-bold">
+        Errors in algset:
+      </p>
+      <ul class="list-disc pl-4">
+        {#each validation.summary as msg}
+          <li>{msg}</li>
+        {/each}
+      </ul>
+    </div>
+  {/if}
+
   <NiceButton
     handleClick={() => {
-      // If we're editing, delete old algset
-      if (editing) {
-        delete $algsets[defaultName];
+      if (!validation.valid) {
+        return;
       }
-      // Add new algset
+      const trimmedName = name.trim();
       const subsetsObj: {
         [key: string]: string[],
       } = {};
       subsets.forEach(([subset, algs]) => {
-        subsetsObj[subset] = algs;
+        subsetsObj[subset.trim()] = algs.map((a) => a.trim());
       });
-      $algsets[name] = subsetsObj;
+
+      const nextSets = { ...$algsets };
+      if (editing && defaultName !== trimmedName) {
+        delete nextSets[defaultName];
+      }
+      nextSets[trimmedName] = subsetsObj;
+      $algsets = nextSets;
       close();
     }}
     color="bg-green-200"
     hoverColor="hover:bg-green-300"
     activeColor="active:bg-green-400"
     className="py-2"
-    disabled={!valid}
+    disabled={!validation.valid}
   >
     Save
   </NiceButton>
