@@ -1,4 +1,4 @@
-import { AUF_ALGS, COLOR_MAP, DEFAULT_STICKERS, STICKERS_LL, STICKERS_COLL, STICKERS_OLL, EPLL_ALGS, PLL_ALGS, INITIAL_FACE_MAPPING } from "./constants"
+import { AUF_ALGS, COLOR_MAP, DEFAULT_STICKERS, STICKERS_LL, STICKERS_COLL, STICKERS_CMLL, STICKERS_OLL, EPLL_ALGS, PLL_ALGS, INITIAL_FACE_MAPPING } from "./constants"
 import type { Color, Face, FaceMapping, InitialStickerType, Layer, Randomization, Stickers } from "./types"
 import ALGS from "./algs.json";
 
@@ -94,6 +94,7 @@ export const getInitialStickers = (initialStickers?: InitialStickerType) => {
     switch (initialStickers ?? "DEFAULT") {
         case "LL": return STICKERS_LL;
         case "COLL": return STICKERS_COLL;
+        case "CMLL": return STICKERS_CMLL;
         case "OLL": return STICKERS_OLL;
         default: return DEFAULT_STICKERS;
     }

@@ -34,6 +34,14 @@ const faceWithTopCorners = (color: Color): Face => {
     }
 }
 
+const faceWithCornersAndCenter = (color: Color): Face => {
+    return {
+        top: {left: color, middle: "BLANK", right: color},
+        middle: {left: "BLANK", middle: color, right: "BLANK"},
+        bottom: {left: color, middle: "BLANK", right: color},
+    }
+}
+
 export const INITIAL_FACE_MAPPING = {
     F: "F",
     R: "R",
@@ -63,6 +71,15 @@ export const STICKERS_LL: Stickers = {
 
 export const STICKERS_COLL: Stickers = {
     u: faceWithColor("YELLOW"),
+    d: faceWithColor("BLANK"),
+    l: faceWithTopCorners("RED"),
+    r: faceWithTopCorners("ORANGE"),
+    f: faceWithTopCorners("GREEN"),
+    b: faceWithTopCorners("BLUE"),
+};
+
+export const STICKERS_CMLL: Stickers = {
+    u: faceWithCornersAndCenter("YELLOW"),
     d: faceWithColor("BLANK"),
     l: faceWithTopCorners("RED"),
     r: faceWithTopCorners("ORANGE"),

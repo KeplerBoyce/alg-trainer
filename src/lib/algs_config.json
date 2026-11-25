@@ -23,5 +23,10 @@
     "netStyle": "LL",
     "randomization": "AUF",
     "initialStickers": "LL"
+  },
+  "CMLL": {
+    "netStyle": "LL",
+    "randomization": "EPLL",
+    "initialStickers": "CMLL"
   }
 }

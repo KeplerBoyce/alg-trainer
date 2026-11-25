@@ -13,8 +13,9 @@ export type Randomization = "AUF" | "EPLL" | "PLL";
 // DEFAULT has all sticker colors
 // LL has only top layer stickers
 // COLL has only top face and corner side stickers
+// CMLL has only top center and corner stickers (corners-only)
 // OLL has only top face stickers
-export type InitialStickerType = "DEFAULT" | "LL" | "COLL" | "OLL";
+export type InitialStickerType = "DEFAULT" | "LL" | "COLL" | "CMLL" | "OLL";
 
 export type AlgSet = string[];
 
