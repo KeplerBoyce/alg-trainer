@@ -82,9 +82,6 @@
     handleClick={() => {
       setAlgs([...algs, ""]);
     }}
-    color="bg-gray-200"
-    hoverColor="hover:bg-amber-200"
-    activeColor="active:bg-amber-300"
   >
     Add Alg
   </NiceButton>

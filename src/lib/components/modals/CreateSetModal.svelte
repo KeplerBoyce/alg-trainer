@@ -113,9 +113,6 @@
         handleClick={() => {
           subsets = [...subsets, ["", [""]]]
         }}
-        color="bg-gray-200"
-        hoverColor="hover:bg-purple-200"
-        activeColor="active:bg-purple-300"
         className="w-full"
       >
         Add Subset

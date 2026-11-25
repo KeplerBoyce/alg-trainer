@@ -200,14 +200,14 @@
       />
       <div class="h-full">
         {#if selectedArr.length && !showSolution}
-          <button
-            onclick={() => {
+          <NiceButton
+            handleClick={() => {
               showSolution = true;
             }}
-            class="transition bg-gray-200 hover:bg-sky-200 active:bg-sky-300 rounded-lg px-4 py-2 w-min whitespace-nowrap"
+            className="p-2"
           >
             Reveal solution (Spacebar)
-          </button>
+          </NiceButton>
         {:else}
           <p>
             {adjustYRotation(alg, auf)}
@@ -219,7 +219,7 @@
     <div class="w-full flex gap-2 p-2">
       <NiceButton
         handleClick={() => updateAndNext(1)}
-        color="bg-gray-200"
+        color="bg-red-100"
         hoverColor="hover:bg-red-200"
         activeColor="active:bg-red-300"
         disabled={selectedArr.length === 0}
@@ -229,7 +229,7 @@
       </NiceButton>
       <NiceButton
         handleClick={() => updateAndNext(2)}
-        color="bg-gray-200"
+        color="bg-amber-100"
         hoverColor="hover:bg-amber-200"
         activeColor="active:bg-amber-300"
         disabled={selectedArr.length === 0}
@@ -239,7 +239,7 @@
       </NiceButton>
       <NiceButton
         handleClick={() => updateAndNext(3)}
-        color="bg-gray-200"
+        color="bg-emerald-100"
         hoverColor="hover:bg-emerald-200"
         activeColor="active:bg-emerald-300"
         disabled={selectedArr.length === 0}
@@ -249,7 +249,7 @@
       </NiceButton>
       <NiceButton
         handleClick={() => updateAndNext(4)}
-        color="bg-gray-200"
+        color="bg-indigo-100"
         hoverColor="hover:bg-indigo-200"
         activeColor="active:bg-indigo-300"
         disabled={selectedArr.length === 0}

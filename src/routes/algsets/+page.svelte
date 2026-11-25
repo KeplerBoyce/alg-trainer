@@ -3,7 +3,6 @@
   import Modal from "$lib/components/Modal.svelte";
   import AlgInfoModal from "$lib/components/modals/AlgInfoModal.svelte";
   import CreateSetModal from "$lib/components/modals/CreateSetModal.svelte";
-  import Alg from "$lib/components/Alg.svelte";
   import NiceButton from "$lib/components/NiceButton.svelte";
   import Arrow from '~icons/material-symbols/keyboard-arrow-down';
   import { casesStr, allAlgsets } from "$lib/helpers";
@@ -115,37 +114,31 @@
             setsMinimized[newName] = true;
             $algsets[newName] = subsets;
           }}
-          className="px-2 text-sm font-bold text-white mr-1"
-          color="bg-orange-400"
-          hoverColor="hover:bg-orange-500"
-          activeColor="active:bg-orange-600"
+          className="px-2 text-sm font-bold mr-1"
         >
           Copy
         </NiceButton>
-        <NiceButton
-          handleClick={() => {
-            editAlgset(set);
-          }}
-          className="px-2 text-sm font-bold text-white mr-1"
-          color="bg-sky-400"
-          hoverColor="hover:bg-sky-500"
-          activeColor="active:bg-sky-600"
-          disabled={defaultSet}
-        >
-          Edit
-        </NiceButton>
-        <NiceButton
-          handleClick={() => {
-            deleteAlgset(set);
-          }}
-          className="px-2 text-sm font-bold text-white"
-          color="bg-red-500"
-          hoverColor="hover:bg-red-600"
-          activeColor="active:bg-red-700"
-          disabled={defaultSet}
-        >
-          Delete
-        </NiceButton>
+        {#if !defaultSet}
+          <NiceButton
+            handleClick={() => {
+              editAlgset(set);
+            }}
+            className="px-2 text-sm font-bold mr-1"
+          >
+            Edit
+          </NiceButton>
+          <NiceButton
+            handleClick={() => {
+              deleteAlgset(set);
+            }}
+            className="px-2 text-sm font-bold text-white"
+            color="bg-red-500"
+            hoverColor="hover:bg-red-600"
+            activeColor="active:bg-red-700"
+          >
+            Delete
+          </NiceButton>
+        {/if}
       </div>
 
       {#if !setsMinimized[set]}

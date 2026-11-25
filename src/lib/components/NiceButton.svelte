@@ -4,17 +4,17 @@
   let {
     children,
     handleClick,
-    color,
-    hoverColor,
-    activeColor,
+    color = "bg-gray-200",
+    hoverColor = "hover:bg-gray-300",
+    activeColor = "active:bg-gray-300",
     disabled,
     className,
   }: {
     children: Snippet,
     handleClick: () => void,
-    color: string,
-    hoverColor: string,
-    activeColor: string,
+    color?: string,
+    hoverColor?: string,
+    activeColor?: string,
     disabled?: boolean,
     className?: string,
   } = $props();
