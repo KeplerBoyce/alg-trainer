@@ -568,7 +568,7 @@
       "R U R' U R U2 R' U' R' U2 R U R' U R",
       "R U R' U R U' R' U R U' R' U R' U' R2 U' R' U R' U R"
     ],
-    "Pi 1": [
+    "Pi1": [
       "y' R U R' U R U2 R2 F' r U R U' r' F",
       "y' r' F' r U' r' F2 r2 U R' U' r' F R F'",
       "F R U' R' U R U R2 F' R U2 R U' R' U R U2 R' U'",
@@ -582,7 +582,7 @@
       "y' R F U R2 U2 R2 U R2 U R2 F' R'",
       "R' U' F' R U R' U' R' F R2 U2 R' U2 R"
     ],
-    "Pi 2": [
+    "Pi2": [
       "y R2 D' R U2 R' D R2 U R2 D' R U R' D R2",
       "y' R2 D R' U2 R D' R2 U' R2 D R' U' R D' R2",
       "R' U' R U' R2 D' R U R' D R2 U' R' U2 R",
@@ -596,7 +596,7 @@
       "r U' r' U' r U r' U' R2 B' R' B R' U",
       "y' R U R' U F' R U2 R' U2 R' F R"
     ],
-    "Pi 3": [
+    "Pi3": [
       "R' U' R' D' R U' R' D R2 U R' U' R U R' U R",
       "R U' R' U' R U' R' U R U R' U R' F' R U R U' R' F",
       "y R U R' U R U' R' U R2 D R' U' R D' R' U' R'",
@@ -610,7 +610,7 @@
       "y2 R2 D R' U R D' R' U R' U' R U R' U' R U' R'",
       "R' U' R U' R' U2 R U' L' U R U' L U R'"
     ],
-    "Pi 4": [
+    "Pi4": [
       "R' F R U R' U' R' F' R2 U' R' U R U' R' U2 R",
       "R U R D R' U R D' R2 U' R U R' U' R U' R'",
       "R U2 R2 U' R2 U' R' U2 R' F R U R' U' R' F' R2",
@@ -624,7 +624,7 @@
       "y R U R' U R U' R' U R U' R D R' U' R D' R2",
       "y' R U R' U F2 R U2 R' U2 R' F2 R"
     ],
-    "Pi 5": [
+    "Pi5": [
       "y R U2 R' U2 R' U' F U R2 U' R' U R U' R' F'",
       "y' R U R' F' R U R' U R U2 R' F U R U2 R'",
       "y2 R F U' R2 U2 R U R' U R2 U F' R'",
@@ -638,7 +638,7 @@
       "y' r U R' U R' F R F' R U' R' U R U2 r'",
       "y R U2 R' U' F' R U2 R' U' R U' R' F R U' R'"
     ],
-    "Pi 6": [
+    "Pi6": [
       "R U2 R2 U' R2 U' R2 U2 R",
       "y' R' U2 R U R' U R2 U R' U R U2 R'",
       "y' R U2 R' U2 R U' R' U2 R U' R' U2 R U R'",
@@ -652,7 +652,7 @@
       "y R U R' U R U2 R' U R U R' U R U2 R'",
       "F R U R' U' R U R' U' F' R U R' U' M' U R U' r'"
     ],
-    "S1": [
+    "Sune1": [
       "L' U2 L U2 R U' L' U R' L",
       "R U R' U R U' R2 F' R U R U' R' F R U' R'",
       "R' U R U2 R' U R2 D R' U R D' R'",
@@ -666,7 +666,7 @@
       "y' R' D' R U2 R' D R U' R U R' U2 R U R'",
       "R U2 R D R' U2 R D' R' U R' U R U2 R'"
     ],
-    "S2": [
+    "Sune2": [
       "R U R' U' R2 U' L' U R2 U' L U' R U2 R'",
       "R U R' U R' F R F' R U' R' F' U F R U' R'",
       "y R' U' F2 U' R2 U R2 U F2 R2 U2 R'",
@@ -680,7 +680,7 @@
       "y' R U R' U R U' R D R' U' R D' R2",
       "y2 R2 D' R U' R' D R U' R U R' U R"
     ],
-    "S3": [
+    "Sune3": [
       "R2 D R' U2 R D' R' U' R' U R U2 R'",
       "y' R' U2 F' R U R' U' R' F R U2 R",
       "y R' U2 R U R' U' R' D' R U2 R' D R2",
@@ -694,7 +694,7 @@
       "R2 D r' U2 r D' R' U' R' U R U2 R'",
       "y' R' U' D R' U R D' U2 R2 U R' U' R'"
     ],
-    "S4": [
+    "Sune4": [
       "L' R U R' U' L U2 R U2 R'",
       "y R' D' R U R' D R2 U R' U2 R U R'",
       "y R' U2 R U R2 D' R U' R' D R U2 R",
@@ -708,7 +708,7 @@
       "R2 F R U R U' R' F' R U' R' U R",
       "y2 R2 D' R U2 R' D R2 U R' U R"
     ],
-    "S5": [
+    "Sune5": [
       "y R2 U R2 F' R U2 R' U' R U' R' F R2 U' R2",
       "y F U R' F R F' R U' R' U R U' R' F'",
       "y' R U' R2 U2 D' R U R' U D R2 U R'",
@@ -722,7 +722,7 @@
       "R' U2 L U' R U L' U R' U R",
       "F R U' R2 U2 R U R' U R2 U R' F'"
     ],
-    "S6": [
+    "Sune6": [
       "y' R U R' U' R' U2 R U R' U R U' R U' R'",
       "R U R' U R U' R' U R' U' R2 U' R' U R' U R",
       "R U R2 U' R2 U' R2 U2 R2 U2 R'",
@@ -736,7 +736,7 @@
       "y' R' U2 R2 U R2 U R U' R U' R'",
       "R U R' U' R U R' U R U R U2 R' U' R U' R' U R'"
     ],
-    "AS1": [
+    "Antisune1": [
       "y' R2 D R' U2 R D' R' U' R' U R U' R' U R U2 R'",
       "y2 R' U2 F' R U R' U' R' F R2 U R' U R",
       "y2 R' U R U R' U R U2 R' U' R2 D R' U2 R D' R'",
@@ -750,7 +750,7 @@
       "y2 R2 D R' U R D' R' U R' U' R U' R'",
       "y R' U' R U' R' U R' D' R U R' D R2"
     ],
-    "AS2": [
+    "Antisune2": [
       "R U' R' U2 R U' R2 D' R U' R' D R",
       "S U2 R U2 R' U2 R' F R f'",
       "y2 R U2 R' U2 L' U R U' R' L",
@@ -764,7 +764,7 @@
       "R' U2 R' D' R U2 R' D R U' R U' R' U2 R",
       "R' U' R U R' F R U R' U' R' F' R2"
     ],
-    "AS3": [
+    "Antisune3": [
       "y' R U2 R' U' R U R D R' U2 R D' R2",
       "y2 R' U2 R' F' R U R U' R' F U2 R",
       "R2 D' R U2 R' D R U R U' R' U2 R",
@@ -778,7 +778,7 @@
       "y R D' U R U' R' U2 D R2 U' R U R",
       "R2 D' r U2 r' D R U R U' R' U2 R"
     ],
-    "AS4": [
+    "Antisune4": [
       "R U R' F' R U R' U' R' F R2 U R' U' R U' R'",
       "y2 f' L F L' U2 L' U2 L U2 S",
       "y' F U R' U' R F' U' R' U2 R",
@@ -792,7 +792,7 @@
       "y2 R2 D R' U2 R D' R2 U' R U' R'",
       "R U' R' U2 R U' R' U R' D' R U2 R' D R"
     ],
-    "AS5": [
+    "Antisune5": [
       "y R U' R' F' R U R' U' R' F R2 U' R' U2 R U' R'",
       "y' R U2 R2 U' R2 U' R' F U' R' U' R U F'",
       "R U R' F' R U2 R' U' R U' R' F R U' R'",
@@ -806,7 +806,7 @@
       "y2 R' U F' R U R' U' R' F R U2 R U2 R' U' R",
       "y' R U' R2 D' U' R U' R' U2 D R2 U R'"
     ],
-    "AS6": [
+    "Antisune6": [
       "y R2 U R2 U R' U2 R' U R U R' U' R2",
       "y R' U' R U R U2 R' U' R U' R' U R' U R",
       "y2 R U R' U R' U' R U' R' U2 R U R U' R'",
