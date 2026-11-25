@@ -82,7 +82,7 @@
 
 <div class="flex flex-col items-center divide-y divide-black rounded-lg w-full max-w-3xl mx-auto border border-black">
   {#each allSets as [set, subsets, defaultSet]}
-    <div class="w-full p-2">
+    <div class="w-full p-1 pr-2">
       <div class="w-full flex items-center gap-2 min-w-0">
         <button
           onclick={() => {
@@ -98,13 +98,13 @@
               };
             }
           }}
-          class="flex items-center gap-1 flex-1 min-w-0 text-left"
+          class="flex items-center gap-1 flex-1 min-w-0 text-left px-2 py-1 rounded-lg transition hover:bg-gray-200 active:bg-gray-300"
           title={set}
         >
-          <span class="text-lg sm:text-2xl font-bold truncate">
+          <span class="text-lg sm:text-2xl {defaultSet ? "font-bold" : ""} truncate">
             {set}
           </span>
-          <span class="text-sm sm:text-xl font-bold shrink-0 whitespace-nowrap">
+          <span class="text-sm sm:text-xl {defaultSet ? "font-bold" : ""} shrink-0 whitespace-nowrap">
             ({casesStr((() => {
               let count = 0;
               Object.values(subsets).forEach(subset => {
@@ -181,7 +181,7 @@
                     };
                   }
                 }}
-                class="flex items-center gap-1 w-full min-w-0 text-left"
+                class="flex items-center gap-1 w-full min-w-0 text-left px-2 py-1 rounded-lg transition hover:bg-gray-200 active:bg-gray-300"
                 title={subset}
               >
                 <span class="text-base sm:text-xl font-bold truncate">
