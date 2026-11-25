@@ -1,14 +1,16 @@
 <script lang="ts">
   import CreateSubset from "./CreateSubset.svelte";
   import NiceButton from "$lib/components/NiceButton.svelte";
-  import { allAlgsets, validateAlg } from "$lib/helpers";
-  import { algsets } from "$lib/stores";
+  import { DEFAULT_ALGSET_CONFIG, allAlgsets, validateAlg } from "$lib/helpers";
+  import { algsetConfigs, algsets } from "$lib/stores";
+  import type { AlgSetConfigEntry, InitialStickerType, NetStyle, Randomization } from "$lib/types";
 
   let {
     open,
     close,
     defaultName, // The values to fill in initially, in case we're editing
     defaultInfo,
+    defaultConfig = DEFAULT_ALGSET_CONFIG,
     editing,
   }: {
     open: boolean,
@@ -18,11 +20,15 @@
       string,
       string[],
     ][],
+    defaultConfig?: AlgSetConfigEntry,
     editing: boolean,
   } = $props();
 
   let name: string = $state("");
   let nameTouched: boolean = $state(false);
+  let netStyle: NetStyle = $state(DEFAULT_ALGSET_CONFIG.netStyle);
+  let initialStickers: InitialStickerType = $state(DEFAULT_ALGSET_CONFIG.initialStickers);
+  let randomization: Randomization = $state(DEFAULT_ALGSET_CONFIG.randomization);
 
   // Array of tuples of (subset name, algs)
   let subsets: [
@@ -128,6 +134,9 @@
       name = defaultName;
       nameTouched = false;
       subsets = defaultInfo.map(([subset, algs]) => [subset, [...algs]]);
+      netStyle = defaultConfig.netStyle === "FULL" ? "FULL" : "LL";
+      initialStickers = defaultConfig.initialStickers;
+      randomization = defaultConfig.randomization;
     }
   });
 </script>
@@ -157,6 +166,43 @@
     {#if showSetError}
       <p class="text-xs text-red-600">{validation.setError}</p>
     {/if}
+  </div>
+
+  <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+    <label class="flex flex-col gap-1">
+      <span class="font-bold text-sm">Cube Net</span>
+      <select
+        bind:value={netStyle}
+        class="p-1 rounded-lg border border-black bg-white text-sm"
+      >
+        <option value="LL">Last Layer</option>
+        <option value="FULL">Full Cube</option>
+      </select>
+    </label>
+    <label class="flex flex-col gap-1">
+      <span class="font-bold text-sm">Stickers Shown</span>
+      <select
+        bind:value={initialStickers}
+        class="p-1 rounded-lg border border-black bg-white text-sm"
+      >
+        <option value="DEFAULT">Default (All)</option>
+        <option value="LL">Last Layer</option>
+        <option value="COLL">COLL</option>
+        <option value="CMLL">CMLL (Corners)</option>
+        <option value="OLL">OLL (Top Face)</option>
+      </select>
+    </label>
+    <label class="flex flex-col gap-1">
+      <span class="font-bold text-sm">Randomization</span>
+      <select
+        bind:value={randomization}
+        class="p-1 rounded-lg border border-black bg-white text-sm"
+      >
+        <option value="AUF">AUF</option>
+        <option value="EPLL">EPLL + AUF</option>
+        <option value="PLL">PLL + AUF</option>
+      </select>
+    </label>
   </div>
 
   <div class="flex flex-col divide-y divide-black rounded-lg border border-black overflow-y-hidden">
@@ -227,11 +273,19 @@
       });
 
       const nextSets = { ...$algsets };
+      const nextConfigs = { ...$algsetConfigs };
       if (editing && defaultName !== trimmedName) {
         delete nextSets[defaultName];
+        delete nextConfigs[defaultName];
       }
       nextSets[trimmedName] = subsetsObj;
+      nextConfigs[trimmedName] = {
+        netStyle,
+        initialStickers,
+        randomization,
+      };
       $algsets = nextSets;
+      $algsetConfigs = nextConfigs;
       close();
     }}
     color="bg-green-200"

@@ -5,20 +5,23 @@
   import CreateSetModal from "$lib/components/modals/CreateSetModal.svelte";
   import NiceButton from "$lib/components/NiceButton.svelte";
   import Arrow from '~icons/material-symbols/keyboard-arrow-down';
-  import { casesStr, allAlgsets } from "$lib/helpers";
-  import { algsets } from "$lib/stores";
+  import { DEFAULT_ALGSET_CONFIG, casesStr, allAlgsets, getAlgsetConfig, getInitialStickers } from "$lib/helpers";
+  import { algsetConfigs, algsets } from "$lib/stores";
+  import type { AlgSetConfigEntry } from "$lib/types";
 
   // A derived store here just to force reactivity
   let allSets = $derived(allAlgsets($algsets));
 
   let modalOpen: boolean = $state(false);
   let modalAlg: string = $state("");
+  let modalSet: string = $state("");
 
   let createModalOpen: boolean = $state(false);
 
-  const openAlg = (alg: string) => {
+  const openAlg = (alg: string, set: string) => {
     modalOpen = true;
     modalAlg = alg;
+    modalSet = set;
   }
 
   // Set of algset names that are minimized
@@ -46,6 +49,7 @@
     string,
     string[],
   ][] = $state([["", [""]]]);
+  let defaultConfig: AlgSetConfigEntry = $state({ ...DEFAULT_ALGSET_CONFIG });
   // True when an existing set is being edited
   let editingSet: boolean = $state(false);
 
@@ -56,6 +60,7 @@
     });
     defaultInfo = info;
     defaultName = algset;
+    defaultConfig = { ...getAlgsetConfig(algset, $algsetConfigs) };
     editingSet = true;
     createModalOpen = true;
   }
@@ -64,6 +69,12 @@
     const next = { ...$algsets };
     delete next[algset];
     $algsets = next;
+
+    if ($algsetConfigs[algset]) {
+      const nextConfigs = { ...$algsetConfigs };
+      delete nextConfigs[algset];
+      $algsetConfigs = nextConfigs;
+    }
   }
 
   const getCopyName = (baseName: string) => {
@@ -127,6 +138,10 @@
               $algsets = {
                 ...$algsets,
                 [newName]: clonedSubsets,
+              };
+              $algsetConfigs = {
+                ...$algsetConfigs,
+                [newName]: { ...getAlgsetConfig(set, $algsetConfigs) },
               };
             }}
             className="px-2 py-1 text-xs sm:text-sm font-bold"
@@ -196,7 +211,12 @@
               {#if !subsetsMinimized[set]?.[subset]}
                 <div class="w-full flex flex-wrap">
                   {#each algs as alg, i}
-                    <AlgButton {alg} name={`${i + 1}.`} callback={() => openAlg(alg)} />
+                    <AlgButton
+                      {alg}
+                      name={`${i + 1}.`}
+                      initialStickers={getInitialStickers(getAlgsetConfig(set, $algsetConfigs).initialStickers)}
+                      callback={() => openAlg(alg, set)}
+                    />
                   {/each}
                 </div>
               {/if}
@@ -212,6 +232,7 @@
       handleClick={() => {
         defaultName = "";
         defaultInfo = [["", [""]]];
+        defaultConfig = { ...DEFAULT_ALGSET_CONFIG };
         editingSet = false;
         createModalOpen = true;
       }}
@@ -223,7 +244,11 @@
 </div>
 
 <Modal open={modalOpen} close={() => {modalOpen = false}}>
-  <AlgInfoModal alg={modalAlg} />
+  <AlgInfoModal
+    alg={modalAlg}
+    netStyle={getAlgsetConfig(modalSet, $algsetConfigs).netStyle}
+    initialStickers={getInitialStickers(getAlgsetConfig(modalSet, $algsetConfigs).initialStickers)}
+  />
 </Modal>
 
 <Modal open={createModalOpen} close={() => {createModalOpen = false}}>
@@ -232,6 +257,7 @@
     close={() => {createModalOpen = false}}
     {defaultName}
     {defaultInfo}
+    {defaultConfig}
     editing={editingSet}
   />
 </Modal>

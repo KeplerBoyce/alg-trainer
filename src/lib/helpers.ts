@@ -1,9 +1,27 @@
 import { AUF_ALGS, COLOR_MAP, DEFAULT_STICKERS, STICKERS_LL, STICKERS_COLL, STICKERS_CMLL, STICKERS_OLL, EPLL_ALGS, PLL_ALGS, INITIAL_FACE_MAPPING } from "./constants"
-import type { Color, Face, FaceMapping, InitialStickerType, Layer, Randomization, Stickers } from "./types"
+import type { AlgSetConfig, AlgSetConfigEntry, Color, Face, FaceMapping, InitialStickerType, Layer, Randomization, Stickers } from "./types"
 import ALGS from "./algs.json";
+import ALGS_CONFIG from "./algs_config.json";
 
 const min2phase = require("min2phase.js");
 min2phase.initFull();
+
+export const DEFAULT_ALGSET_CONFIG: AlgSetConfigEntry = {
+    netStyle: "LL",
+    randomization: "AUF",
+    initialStickers: "LL",
+};
+
+export const getAlgsetConfig = (
+    set: string,
+    userConfigs: AlgSetConfig = {},
+): AlgSetConfigEntry => {
+    return (
+        userConfigs[set] ??
+        (ALGS_CONFIG as AlgSetConfig)[set] ??
+        DEFAULT_ALGSET_CONFIG
+    );
+}
 
 // Returns an array of tuples (set name, subsets, default) of default algsets merged with user algsets
 export const allAlgsets = (userSets: {

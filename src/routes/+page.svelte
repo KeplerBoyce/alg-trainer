@@ -1,12 +1,11 @@
 <script lang="ts">
-  import ALGS_CONFIG from "$lib/algs_config.json";
   import Alg from "$lib/components/Alg.svelte";
   import AlgSelector from "$lib/components/AlgSelector.svelte";
   import NiceButton from "$lib/components/NiceButton.svelte";
-  import { getInitialStickers, reverseMoveString, adjustYRotation, randomAlgScramble } from "$lib/helpers";
+  import { getAlgsetConfig, getInitialStickers, reverseMoveString, adjustYRotation, randomAlgScramble } from "$lib/helpers";
   import { canonicalAlgKey, formatInterval, getAlgProgress, getKnowledgeScore, isAlgDue, reviewAlg, selectNextAlg } from "$lib/srs";
-  import { knowledge } from "$lib/stores";
-  import { type AlgSetConfig, type Rating, type SelectedAlgs } from "$lib/types";
+  import { algsetConfigs, knowledge } from "$lib/stores";
+  import { type Rating, type SelectedAlgs } from "$lib/types";
 
   let showSolution = $state(false);
   let mobileTab: "trainer" | "selector" = $state("trainer");
@@ -61,12 +60,14 @@
     return selectedArr.filter(([a]) => isAlgDue(getAlgProgress($knowledge, a), reviewNow)).length;
   });
 
+  let currentConfig = $derived(getAlgsetConfig(set, $algsetConfigs));
+
   let [scramble, auf]: [string, string] = $derived.by(() => {
     // Ensure that we aren't doing a funny AUF if no alg is selected
     if (alg === "") {
       return ["", ""];
     }
-    return randomAlgScramble(alg, 2, (ALGS_CONFIG as AlgSetConfig)[set]?.randomization ?? "AUF");
+    return randomAlgScramble(alg, 2, currentConfig.randomization);
   });
 
   const handleKeydown = (event: KeyboardEvent) => {
@@ -224,8 +225,8 @@
       </div>
       <Alg
         alg={reverseMoveString(scramble)}
-        netStyle={(ALGS_CONFIG as AlgSetConfig)[set]?.netStyle ?? "LL"}
-        initialStickers={getInitialStickers((ALGS_CONFIG as AlgSetConfig)[set]?.initialStickers)}
+        netStyle={currentConfig.netStyle}
+        initialStickers={getInitialStickers(currentConfig.initialStickers)}
         hideSolution
       />
       <div class="min-h-[2.75rem] flex items-start justify-center w-full">

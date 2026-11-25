@@ -42,12 +42,14 @@ export type Stickers = {
     b: Face,
 }
 
+export type AlgSetConfigEntry = {
+    netStyle: NetStyle,
+    randomization: Randomization,
+    initialStickers: InitialStickerType,
+};
+
 export type AlgSetConfig = {
-    [key: string]: {
-        netStyle: NetStyle,
-        randomization: Randomization,
-        initialStickers: InitialStickerType,
-    },
+    [key: string]: AlgSetConfigEntry,
 };
 
 export type FaceMapping = {
