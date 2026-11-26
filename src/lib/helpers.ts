@@ -91,6 +91,19 @@ export const casesStr = (num: number) => {
     return `${num} case${num != 1 ? "s" : ""}`;
 }
 
+export const algKnowledgeBg = (knowledgeLevel: number): string => {
+    if (knowledgeLevel <= 0) {
+        return "bg-red-100 hover:bg-red-200 active:bg-red-300";
+    } else if (knowledgeLevel < 20) {
+        return "bg-orange-100 hover:bg-orange-200 active:bg-orange-300";
+    } else if (knowledgeLevel < 50) {
+        return "bg-amber-100 hover:bg-amber-200 active:bg-amber-300";
+    } else if (knowledgeLevel < 100) {
+        return "bg-emerald-100 hover:bg-emerald-200 active:bg-emerald-300";
+    }
+    return "bg-sky-100 hover:bg-sky-200 active:bg-sky-300";
+}
+
 export const squareStyle = (color: Color, small?: boolean) => {
     if (small) {
         return `flex-shrink-0 w-4 h-4 border border-black rounded-sm ${COLOR_MAP[color]}`;

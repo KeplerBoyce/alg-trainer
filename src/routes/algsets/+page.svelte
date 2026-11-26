@@ -6,7 +6,8 @@
   import NiceButton from "$lib/components/NiceButton.svelte";
   import Arrow from '~icons/material-symbols/keyboard-arrow-down';
   import { DEFAULT_ALGSET_CONFIG, casesStr, allAlgsets, getAlgsetConfig, getInitialStickers } from "$lib/helpers";
-  import { algsetConfigs, algsets } from "$lib/stores";
+  import { avgKnowledgeLevel, getAlgProgress, getKnowledgeScore } from "$lib/srs";
+  import { algsetConfigs, algsets, knowledge } from "$lib/stores";
   import type { AlgSetConfigEntry } from "$lib/types";
 
   // A derived store here just to force reactivity
@@ -91,41 +92,68 @@
   }
 </script>
 
-<div class="flex flex-col items-center divide-y divide-black rounded-lg w-full max-w-3xl mx-auto border border-black">
-  {#each allSets as [set, subsets, defaultSet]}
-    <div class="w-full p-1 pr-2">
-      <div class="w-full flex items-center gap-2 min-w-0">
-        <button
-          onclick={() => {
-            if (setsMinimized[set]) {
-              setsMinimized = {
-                ...setsMinimized,
-                [set]: false,
-              };
-            } else {
-              setsMinimized = {
-                ...setsMinimized,
-                [set]: true,
-              };
-            }
-          }}
-          class="flex items-center gap-1 flex-1 min-w-0 text-left px-2 py-1 rounded-lg transition hover:bg-gray-200 active:bg-gray-300"
-          title={set}
-        >
-          <span class="text-lg sm:text-2xl {defaultSet ? "font-bold" : ""} truncate">
-            {set}
-          </span>
-          <span class="text-sm sm:text-xl {defaultSet ? "font-bold" : ""} shrink-0 whitespace-nowrap">
-            ({casesStr((() => {
-              let count = 0;
-              Object.values(subsets).forEach(subset => {
-                count += subset.length;
-              });
-              return count;
-            })())})
-          </span>
-          <Arrow class={`shrink-0 transition ${setsMinimized[set] ? "" : "rotate-180"}`} />
-        </button>
+<div class="w-full max-w-3xl mx-auto flex flex-col gap-3">
+  <div class="w-full flex flex-col items-center text-xs sm:text-sm">
+    <p class="mb-1.5 font-bold">
+      Legend for case knowledge levels
+    </p>
+    <div class="flex flex-wrap justify-center gap-2">
+      <span class="px-2.5 py-1 bg-red-100 border border-black rounded-lg whitespace-nowrap">
+        Never seen
+      </span>
+      <span class="px-2.5 py-1 bg-orange-100 border border-black rounded-lg whitespace-nowrap">
+        1–19%
+      </span>
+      <span class="px-2.5 py-1 bg-amber-100 border border-black rounded-lg whitespace-nowrap">
+        20–49%
+      </span>
+      <span class="px-2.5 py-1 bg-emerald-100 border border-black rounded-lg whitespace-nowrap">
+        50–99%
+      </span>
+      <span class="px-2.5 py-1 bg-sky-100 border border-black rounded-lg whitespace-nowrap">
+        Mastered
+      </span>
+    </div>
+  </div>
+
+  <div class="flex flex-col items-center divide-y divide-black rounded-lg w-full border border-black">
+    {#each allSets as [set, subsets, defaultSet]}
+      <div class="w-full p-1 pr-2">
+        <div class="w-full flex items-center gap-2 min-w-0">
+          <button
+            onclick={() => {
+              if (setsMinimized[set]) {
+                setsMinimized = {
+                  ...setsMinimized,
+                  [set]: false,
+                };
+              } else {
+                setsMinimized = {
+                  ...setsMinimized,
+                  [set]: true,
+                };
+              }
+            }}
+            class="flex items-center gap-1 flex-1 min-w-0 text-left px-2 py-1 rounded-lg transition hover:bg-gray-200 active:bg-gray-300"
+            title={set}
+          >
+            <span class="text-lg sm:text-2xl {defaultSet ? "font-bold" : ""} truncate">
+              {set}
+            </span>
+            <span class="text-sm sm:text-xl {defaultSet ? "font-bold" : ""} shrink-0 whitespace-nowrap">
+              ({casesStr((() => {
+                let count = 0;
+                Object.values(subsets).forEach(subset => {
+                  count += subset.length;
+                });
+                return count;
+              })())})
+            </span>
+            <Arrow class={`shrink-0 transition ${setsMinimized[set] ? "" : "rotate-180"}`} />
+            <span class="ml-auto pl-2 text-xs sm:text-sm italic shrink-0 whitespace-nowrap">
+              {`${avgKnowledgeLevel(Object.values(subsets).flat(), $knowledge)}% learned`}
+            </span>
+          </button>
 
         <div class="flex items-center gap-1 shrink-0">
           <NiceButton
@@ -206,15 +234,19 @@
                   ({casesStr(algs.length)})
                 </span>
                 <Arrow class={`shrink-0 transition ${subsetsMinimized[set]?.[subset] ? "" : "rotate-180"}`} />
+                <span class="ml-auto pl-2 text-xs sm:text-sm italic shrink-0 whitespace-nowrap">
+                  {`${avgKnowledgeLevel(algs, $knowledge)}% learned`}
+                </span>
               </button>
 
               {#if !subsetsMinimized[set]?.[subset]}
-                <div class="w-full flex flex-wrap">
+                <div class="w-full flex flex-wrap gap-1 pt-1">
                   {#each algs as alg, i}
                     <AlgButton
                       {alg}
                       name={`${i + 1}.`}
                       initialStickers={getInitialStickers(getAlgsetConfig(set, $algsetConfigs).initialStickers)}
+                      knowledgeLevel={getKnowledgeScore(getAlgProgress($knowledge, alg))}
                       callback={() => openAlg(alg, set)}
                     />
                   {/each}
@@ -241,6 +273,7 @@
       Create New Algset
     </NiceButton>
   </div>
+</div>
 </div>
 
 <Modal open={modalOpen} close={() => {modalOpen = false}}>

@@ -141,7 +141,7 @@
   });
 </script>
 
-<div class="max-h-[85vh] border border-black bg-white p-4 sm:p-8 rounded-xl flex flex-col gap-2 w-[32rem] max-w-[92vw]">
+<div class="max-h-[85dvh] border border-black bg-white p-4 sm:p-8 rounded-xl flex flex-col gap-2 w-[32rem] max-w-[92vw]">
   <h1 class="font-bold text-2xl text-center mb-2">
     {editing ? "Editing Algset" : "New Algset"}
   </h1>

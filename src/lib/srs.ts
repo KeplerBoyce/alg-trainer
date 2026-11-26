@@ -136,6 +136,21 @@ export const isAlgDue = (progress: AlgProgress | undefined, now = Date.now()): b
     return !!progress && progress.lastReview > 0 && progress.due <= now;
 };
 
+export const avgKnowledgeLevel = (
+    algs: string[],
+    knowledgeMap: KnowledgeMap,
+    now = Date.now(),
+): string => {
+    if (algs.length === 0) {
+        return "0.0";
+    }
+    let total = 0;
+    for (const alg of algs) {
+        total += getKnowledgeScore(getAlgProgress(knowledgeMap, alg), now);
+    }
+    return (total / algs.length).toFixed(1);
+};
+
 export const formatInterval = (days: number): string => {
     const minutes = Math.round(days * 24 * 60);
     if (minutes < 60) {

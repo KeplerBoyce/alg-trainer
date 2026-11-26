@@ -1,6 +1,6 @@
 <script lang="ts">
   import { casesStr, getAlgsetConfig, getInitialStickers, allAlgsets } from "$lib/helpers";
-  import { getAlgProgress, getKnowledgeScore } from "$lib/srs";
+  import { avgKnowledgeLevel } from "$lib/srs";
   import { algsetConfigs, knowledge, algsets } from "$lib/stores";
   import { type SelectedAlgs } from "$lib/types";
   import Alg from "./Alg.svelte";
@@ -72,26 +72,6 @@
     });
     return map;
   });
-
-  const setAvgKnowledgeLevel = (set: string) => {
-    let subsets: string[][] = [];
-    // Find the proper subset by name
-    for (let i = 0; i < allSets.length; i++) {
-      if (allSets[i][0] === set) {
-        subsets = Object.values(allSets[i][1]);
-      }
-    }
-    // Find total knowledge level
-    let totalKnowledge = 0;
-    let numAlgs = 0;
-    subsets.forEach((subset) => {
-      subset.forEach((alg) => {
-        numAlgs += 1;
-        totalKnowledge += getKnowledgeScore(getAlgProgress($knowledge, alg));
-      });
-    });
-    return (totalKnowledge / numAlgs).toFixed(1);
-  };
 </script>
 
 <div
@@ -135,7 +115,7 @@
           />
         </button>
         <p class="shrink-0 text-xs sm:text-sm italic whitespace-nowrap">
-          {`${setAvgKnowledgeLevel(set)}% learned`}
+          {`${avgKnowledgeLevel(Object.values(subsets).flat(), $knowledge)}% learned`}
         </p>
         <div class="shrink-0 flex justify-end">
           <button
@@ -199,6 +179,9 @@
                     class={`shrink-0 transition ${subsetsMinimized[set]?.[subset] ? "" : "rotate-180"}`}
                   />
                 </button>
+                <p class="shrink-0 text-xs italic whitespace-nowrap">
+                  {`${avgKnowledgeLevel(algs, $knowledge)}% learned`}
+                </p>
                 <button
                   onclick={() => {
                     const selectAll = !subsetSelectionState[set]?.[subset]?.all;
