@@ -5,6 +5,7 @@ import ALGS_CONFIG from "./algs_config.json";
 
 const min2phase = require("min2phase.js");
 min2phase.initFull();
+const min2phaseSearch = new min2phase.Search();
 
 export const DEFAULT_ALGSET_CONFIG: AlgSetConfigEntry = {
     netStyle: "LL",
@@ -137,49 +138,71 @@ const cleanAlg = (alg: string) => {
     return alg.trim();
 }
 
-const simplifySolution = (solution: string[], index: number) => {
-    while (index > 0) {
-        const move1 = solution[index - 1];
-        const move2 = solution[index];
+const FACE_AXIS: Record<string, number> = {
+    U: 0, D: 0,
+    R: 1, L: 1,
+    F: 2, B: 2,
+};
 
-        if (move1[0] === move2[0]) {
-            let amount = 0;
-            // Rotation amount from first move
-            if (move1.length === 1) {
-                amount = 1;
-            } else if (move1[1] === '2') {
-                amount = 2;
-            } else {
-                amount = 3;
-            }
-            // Rotation amount from second move (find the sum)
-            if (move2.length === 1) {
-                amount += 1;
-            } else if (move2[1] === '2') {
-                amount += 2;
-            } else {
-                amount += 3;
-            }
-            amount %= 4;
-            // Replace move based on total amount of the two moves after merging
-            if (amount === 0) {
-                solution = [...solution.slice(0, index - 1), ...solution.slice(index + 1)];
-                index -= 1;
-            } else if (amount === 1) {
-                solution = [...solution.slice(0, index - 1), move1[0], ...solution.slice(index + 1)];
-                break;
-            } else if (amount === 2) {
-                solution = [...solution.slice(0, index - 1), `${move1[0]}2`, ...solution.slice(index + 1)];
-                break;
-            } else {
-                solution = [...solution.slice(0, index - 1), `${move1[0]}'`, ...solution.slice(index + 1)];
-                break;
-            }
-        } else {
-            break;
-        }
+const AXIS_FACES: [string, string][] = [
+    ["U", "D"],
+    ["R", "L"],
+    ["F", "B"],
+];
+
+const moveTurnAmount = (move: string): number => {
+    if (move.length === 1) {
+        return 1;
     }
-    return solution;
+    if (move[1] === '2') {
+        return 2;
+    }
+    return 3;
+}
+
+const formatFaceMove = (face: string, amount: number): string => {
+    const normalized = ((amount % 4) + 4) % 4;
+    if (normalized === 0) return "";
+    if (normalized === 1) return face;
+    if (normalized === 2) return `${face}2`;
+    return `${face}'`;
+}
+
+// Collapses adjacent same-face moves and commuting opposite-face sequences
+// (e.g., "U2 D U'" -> "U D", "R U D U' D' R'" -> "") until fully simplified.
+export const simplifyMoves = (moves: string[]): string[] => {
+    let curr = moves.filter(Boolean);
+    while (true) {
+        const next: string[] = [];
+        let i = 0;
+        while (i < curr.length) {
+            const axis = FACE_AXIS[curr[i][0]];
+            if (axis === undefined) {
+                next.push(curr[i]);
+                i += 1;
+                continue;
+            }
+            const [faceA, faceB] = AXIS_FACES[axis];
+            let sumA = 0;
+            let sumB = 0;
+            while (i < curr.length && FACE_AXIS[curr[i][0]] === axis) {
+                if (curr[i][0] === faceA) {
+                    sumA += moveTurnAmount(curr[i]);
+                } else {
+                    sumB += moveTurnAmount(curr[i]);
+                }
+                i += 1;
+            }
+            const moveA = formatFaceMove(faceA, sumA);
+            const moveB = formatFaceMove(faceB, sumB);
+            if (moveA) next.push(moveA);
+            if (moveB) next.push(moveB);
+        }
+        if (next.length === curr.length) {
+            return next;
+        }
+        curr = next;
+    }
 }
 
 // Adds or adjusts the y rotation at the start of an alg based on the random AUF
@@ -344,6 +367,36 @@ export const faceTurnsOnly = (alg: string) => {
     return finalMoves.join(' ');
 }
 
+const ALL_FACE_MOVES = [
+    "R", "R'", "R2", "U", "U'", "U2", "F", "F'", "F2",
+    "L", "L'", "L2", "D", "D'", "D2", "B", "B'", "B2",
+];
+
+// Non-U/D moves that break F2L so min2phase cannot trivially solve around LL cases
+const F2L_BREAKING_MOVES = [
+    "R", "R'", "R2", "F", "F'", "F2", "L", "L'", "L2", "B", "B'", "B2",
+];
+
+const generateRandomAxisMoves = (count: number, breakStart: boolean, breakEnd: boolean): string[] => {
+    const result: string[] = [];
+    let lastAxis = -1;
+    for (let i = 0; i < count; i++) {
+        const pool = (i === 0 && breakStart) || (i === count - 1 && breakEnd)
+            ? F2L_BREAKING_MOVES
+            : ALL_FACE_MOVES;
+        while (true) {
+            const chosenMove = pool[Math.floor(Math.random() * pool.length)];
+            const chosenAxis = FACE_AXIS[chosenMove[0]];
+            if (chosenAxis !== lastAxis) {
+                result.push(chosenMove);
+                lastAxis = chosenAxis;
+                break;
+            }
+        }
+    }
+    return result;
+}
+
 // Generates a "random" looking scramble to produce the inverse state of an algorithm
 export const randomAlgScramble = (alg: string, numRandom: number, randomization: Randomization): [string, string] => {
     if (!alg) {
@@ -376,35 +429,73 @@ export const randomAlgScramble = (alg: string, numRandom: number, randomization:
 
     // Convert to face turns before reversing so rotations in the alg (or randomization
     // algs) aren't dropped or shifted out of order by reverseMoveString.
-    scramble.push(reverseMoveString(faceTurnsOnly(alg)));
+    const reversedAlgMoves = simplifyMoves(reverseMoveString(faceTurnsOnly(alg)).split(' '));
+    const reversedAlgStr = reversedAlgMoves.join(' ');
+    scramble.push(reversedAlgStr);
     // Another AUF after the reversed algorithm (so user doesn't always see in same orientation)
     scramble.push(auf3);
 
-    const allMoves = ["R", "R'", "R2", "U", "U'", "U2", "F", "F'", "F2",
-                      "L", "L'", "L2", "D", "D'", "D2", "B", "B'", "B2"];
-    const randomMoves = [];
-    let lastFace = '';
-    for (let i = 0; i < numRandom; i++) {
-        while (true) {
-            const chosenMove = allMoves[Math.floor(Math.random() * allMoves.length)];
-            const chosenFace = chosenMove[0];
+    const baseScramble = simplifyMoves(cleanAlg(scramble.join(' ')).split(' ')).join(' ');
+    if (numRandom <= 0) {
+        const cube = min2phase.fromScramble(baseScramble);
+        const sol = cleanAlg(min2phase.solve(cube));
+        const simplified = simplifyMoves(reverseMoves(sol ? sol.split(' ') : [])).join(' ');
+        return [simplified, auf3];
+    }
 
-            if (chosenFace !== lastFace) {
-                randomMoves.push(chosenMove);
-                lastFace = chosenFace;
-                break;
-            }
+    // Split random moves across both sides of the target state (M1 * S * M2) and forbid
+    // min2phase from starting/ending on the boundary axes so the random moves cannot cancel
+    // back into the raw reversed algorithm: S = M1^-1 * sol^-1 * M2^-1.
+    const prefixCount = Math.floor(numRandom / 2);
+    const suffixCount = numRandom - prefixCount;
+    let bestScramble = "";
+
+    for (let attempt = 0; attempt < 8; attempt++) {
+        const prefixMoves = generateRandomAxisMoves(prefixCount, true, false);
+        const suffixMoves = generateRandomAxisMoves(suffixCount, false, true);
+        const fullScramble = cleanAlg(`${prefixMoves.join(' ')} ${baseScramble} ${suffixMoves.join(' ')}`);
+        const cube = min2phase.fromScramble(fullScramble);
+        const firstAxisFilter = suffixMoves.length > 0
+            ? FACE_AXIS[suffixMoves[suffixMoves.length - 1][0]]
+            : undefined;
+        const lastAxisFilter = prefixMoves.length > 0
+            ? FACE_AXIS[prefixMoves[0][0]]
+            : undefined;
+        const rawSolution = min2phaseSearch.solution(
+            cube,
+            21,
+            1e9,
+            0,
+            0,
+            firstAxisFilter,
+            lastAxisFilter,
+        );
+        if (!rawSolution || rawSolution.startsWith("Error")) {
+            continue;
+        }
+        const solutionMoves = cleanAlg(rawSolution).split(' ').filter(Boolean);
+        const combined = simplifyMoves([
+            ...reverseMoves(prefixMoves),
+            ...reverseMoves(solutionMoves),
+            ...reverseMoves(suffixMoves),
+        ]);
+        const candidate = combined.join(' ');
+        bestScramble = candidate;
+
+        if (!reversedAlgStr || (candidate !== reversedAlgStr && !candidate.includes(reversedAlgStr))) {
+            break;
         }
     }
-    const fullScramble = [cleanAlg(scramble.join(' ')), ...randomMoves].join(' ');
-    const cube = min2phase.fromScramble(fullScramble);
-    const solution = cleanAlg(min2phase.solve(cube));
-    const withRandom = cleanAlg(`${randomMoves.join(' ')} ${solution}`);
-    // Check for merging last random move with first solution move if same face
-    const simplified = simplifySolution(withRandom.split(' '), numRandom).join(' ');
+
+    if (!bestScramble) {
+        const cube = min2phase.fromScramble(baseScramble);
+        const sol = cleanAlg(min2phase.solve(cube));
+        bestScramble = simplifyMoves(reverseMoves(sol ? sol.split(' ') : [])).join(' ');
+    }
+
     // Return both the scramble and the final random AUF applied (so we can add the necessary
     // rotation to the start of the solution)
-    return [reverseMoveString(simplified), auf3];
+    return [bestScramble, auf3];
 }
 
 // Applies the reverse of an alg to the solved cube
