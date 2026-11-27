@@ -2,17 +2,15 @@
   import Alg from "$lib/components/Alg.svelte";
   import AlgSelector from "$lib/components/AlgSelector.svelte";
   import NiceButton from "$lib/components/NiceButton.svelte";
-  import { getAlgsetConfig, getInitialStickers, reverseMoveString, adjustYRotation, randomAlgScramble } from "$lib/helpers";
+  import { allAlgsets, getAlgsetConfig, getInitialStickers, reverseMoveString, adjustYRotation, randomAlgScramble } from "$lib/helpers";
   import { canonicalAlgKey, formatInterval, getAlgProgress, getKnowledgeScore, isAlgDue, reviewAlg, selectNextAlg } from "$lib/srs";
-  import { algsetConfigs, knowledge } from "$lib/stores";
+  import { algsetConfigs, algsets, knowledge, selectedAlgs } from "$lib/stores";
   import { type Rating, type SelectedAlgs } from "$lib/types";
 
   let showSolution = $state(false);
   let mobileTab: "trainer" | "selector" = $state("trainer");
-  // Maps algset -> alg -> selected boolean (independent per set, while learning progress is shared)
-  let selected: SelectedAlgs = $state({});
   const setSelected = (x: SelectedAlgs) => {
-    selected = x;
+    $selectedAlgs = x;
   }
 
   // Recent canonical algorithm keys to avoid repeating the same weak cases back-to-back
@@ -20,12 +18,25 @@
   let reviewNow: number = $state(Date.now());
   let tieBreaker: number = $state(Math.random());
 
+  // Lookup of currently valid algorithms per set so deleted/edited sets never leave ghost cases
+  let validAlgsBySet = $derived.by(() => {
+    const map: Record<string, Set<string>> = {};
+    allAlgsets($algsets).forEach(([setName, subsets]) => {
+      map[setName] = new Set(Object.values(subsets).flat());
+    });
+    return map;
+  });
+
   // Tuples of alg, algset
   let selectedArr: [string, string][] = $derived.by(() => {
     const arr: [string, string][] = [];
-    Object.entries(selected).forEach(([setName, algs]) => {
+    Object.entries($selectedAlgs).forEach(([setName, algs]) => {
+      const validSet = validAlgsBySet[setName];
+      if (!validSet) {
+        return;
+      }
       Object.entries(algs).forEach(([a, isSelected]) => {
-        if (isSelected) {
+        if (isSelected && validSet.has(a)) {
           arr.push([a, setName]);
         }
       });
@@ -159,7 +170,7 @@
           : "bg-gray-100 hover:bg-gray-200"
       }`}
     >
-      Select Algsets ({selectedArr.length})
+      Select Algorithms
     </button>
   </div>
 
@@ -169,7 +180,7 @@
     }`}
   >
     <p class="w-full text-center text-base sm:text-lg font-bold p-2 shrink-0">
-      {selectedArr.length} cases selected{#if selectedArr.length > 0 && dueCount > 0} ({dueCount} due){/if}
+      {selectedArr.length} cases selected{selectedArr.length > 0 && dueCount > 0 ? ` (${dueCount} due)` : ""}
     </p>
     <div class="flex flex-col w-full p-2 text-sm sm:text-base shrink-0">
       <div class="flex gap-2 min-w-0">
@@ -295,7 +306,7 @@
     </div>
   </div>
   <AlgSelector
-    {selected}
+    selected={$selectedAlgs}
     {setSelected}
     className={mobileTab === "selector" ? "flex flex-1 min-h-0" : "hidden lg:flex"}
   />

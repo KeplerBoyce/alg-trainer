@@ -2,7 +2,7 @@
   import CreateSubset from "./CreateSubset.svelte";
   import NiceButton from "$lib/components/NiceButton.svelte";
   import { DEFAULT_ALGSET_CONFIG, allAlgsets, validateAlg } from "$lib/helpers";
-  import { algsetConfigs, algsets } from "$lib/stores";
+  import { algsetConfigs, algsets, selectedAlgs } from "$lib/stores";
   import type { AlgSetConfigEntry, InitialStickerType, NetStyle, Randomization } from "$lib/types";
 
   let {
@@ -286,6 +286,27 @@
       };
       $algsets = nextSets;
       $algsetConfigs = nextConfigs;
+
+      if (editing && $selectedAlgs[defaultName]) {
+        const remainingAlgs = new Set(Object.values(subsetsObj).flat());
+        const nextSetSelected: Record<string, boolean> = {};
+        for (const [alg, isSel] of Object.entries($selectedAlgs[defaultName])) {
+          if (isSel && remainingAlgs.has(alg)) {
+            nextSetSelected[alg] = true;
+          }
+        }
+        const nextSelected = { ...$selectedAlgs };
+        if (defaultName !== trimmedName) {
+          delete nextSelected[defaultName];
+        }
+        if (Object.keys(nextSetSelected).length > 0) {
+          nextSelected[trimmedName] = nextSetSelected;
+        } else {
+          delete nextSelected[trimmedName];
+        }
+        $selectedAlgs = nextSelected;
+      }
+
       close();
     }}
     color="bg-green-200"

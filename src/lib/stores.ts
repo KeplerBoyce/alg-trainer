@@ -1,5 +1,5 @@
 import { localStorageStore } from "./localStorageStore";
-import type { AlgSetConfig, KnowledgeMap } from "./types";
+import type { AlgSetConfig, KnowledgeMap, SelectedAlgs } from "./types";
 
 // Maps from canonical algorithm string to SM-2 progress (shared across algsets)
 export const knowledge = localStorageStore<KnowledgeMap>("knowledge", {});
@@ -13,3 +13,6 @@ export const algsets = localStorageStore<{
 
 // User-created algset configs (netStyle, randomization, initialStickers)
 export const algsetConfigs = localStorageStore<AlgSetConfig>("algsetConfigs", {});
+
+// Persisted trainer algorithm selection (algset -> alg -> selected boolean)
+export const selectedAlgs = localStorageStore<SelectedAlgs>("selectedAlgs", {});

@@ -7,7 +7,7 @@
   import Arrow from '~icons/material-symbols/keyboard-arrow-down';
   import { DEFAULT_ALGSET_CONFIG, casesStr, allAlgsets, getAlgsetConfig, getInitialStickers } from "$lib/helpers";
   import { avgKnowledgeLevel, getAlgProgress, getKnowledgeScore } from "$lib/srs";
-  import { algsetConfigs, algsets, knowledge } from "$lib/stores";
+  import { algsetConfigs, algsets, knowledge, selectedAlgs } from "$lib/stores";
   import type { AlgSetConfigEntry } from "$lib/types";
 
   // A derived store here just to force reactivity
@@ -75,6 +75,12 @@
       const nextConfigs = { ...$algsetConfigs };
       delete nextConfigs[algset];
       $algsetConfigs = nextConfigs;
+    }
+
+    if ($selectedAlgs[algset]) {
+      const nextSelected = { ...$selectedAlgs };
+      delete nextSelected[algset];
+      $selectedAlgs = nextSelected;
     }
   }
 
