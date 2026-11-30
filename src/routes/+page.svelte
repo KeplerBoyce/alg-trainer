@@ -81,7 +81,19 @@
     return randomAlgScramble(alg, 2, currentConfig.randomization);
   });
 
+  const isEditableTarget = (target: EventTarget | null) => {
+    return (
+      target instanceof HTMLInputElement ||
+      target instanceof HTMLTextAreaElement ||
+      target instanceof HTMLSelectElement ||
+      (target instanceof HTMLElement && target.isContentEditable)
+    );
+  }
+
   const handleKeydown = (event: KeyboardEvent) => {
+    if (isEditableTarget(event.target)) {
+      return;
+    }
     if (event.key === ' ') {
       // Prevent focused buttons from toggling and stop page scrolling
       event.preventDefault();
@@ -106,6 +118,9 @@
   }
 
   const handleKeyup = (event: KeyboardEvent) => {
+    if (isEditableTarget(event.target)) {
+      return;
+    }
     if (event.key === ' ') {
       event.preventDefault();
     }
