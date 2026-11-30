@@ -43,7 +43,7 @@
     Trainer Keyboard Shortcuts
   </h2>
   <p>
-    On desktop, there are some keyboard shortcuts that you may find convenient to speed up the training system. They're all displayed on the buttons: the spacebar reveals the solution to the current case and the 1, 2, 3, and 4 number keys select the Didn't know, Hard, Good, and Easy options respectively (and also advance to the next case).
+    On desktop, there are some keyboard shortcuts that you may find convenient to speed up the training system. They're all displayed on the buttons: the spacebar reveals the solution to the current case, the 1, 2, 3, and 4 number keys select the Didn't know, Hard, Good, and Easy options respectively (and advance to the next case), and Backspace undoes your previous rating if you pressed the wrong button.
   </p>
 
   <h2>

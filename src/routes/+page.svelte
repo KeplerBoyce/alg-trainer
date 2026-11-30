@@ -5,10 +5,25 @@
   import { allAlgsets, getAlgsetConfig, getInitialStickers, reverseMoveString, adjustYRotation, randomAlgScramble } from "$lib/helpers";
   import { canonicalAlgKey, formatInterval, getAlgProgress, getKnowledgeScore, isAlgDue, reviewAlg, selectNextAlg } from "$lib/srs";
   import { algsetConfigs, algsets, knowledge, selectedAlgs } from "$lib/stores";
-  import { type Rating, type SelectedAlgs } from "$lib/types";
+  import { type AlgProgress, type Rating, type SelectedAlgs } from "$lib/types";
+
+  type UndoEntry = {
+    key: string,
+    prevProgress: AlgProgress | undefined,
+    alg: string,
+    set: string,
+    scramble: string,
+    auf: string,
+    prevRecentKeys: string[],
+    prevReviewNow: number,
+    prevTieBreaker: number,
+    prevShowSolution: boolean,
+  };
 
   let showSolution = $state(false);
   let mobileTab: "trainer" | "selector" = $state("trainer");
+  let lastReview: UndoEntry | null = $state(null);
+  let restoredCase: { alg: string; set: string; scramble: string; auf: string } | null = $state(null);
   const setSelected = (x: SelectedAlgs) => {
     $selectedAlgs = x;
   }
@@ -45,6 +60,12 @@
   });
 
   let [alg, set]: [string, string] = $derived.by(() => {
+    if (
+      restoredCase &&
+      selectedArr.some(([a, s]) => a === restoredCase!.alg && s === restoredCase!.set)
+    ) {
+      return [restoredCase.alg, restoredCase.set];
+    }
     return selectNextAlg(selectedArr, $knowledge, recentKeys, reviewNow, tieBreaker);
   });
 
@@ -77,6 +98,9 @@
     // Ensure that we aren't doing a funny AUF if no alg is selected
     if (alg === "") {
       return ["", ""];
+    }
+    if (restoredCase && alg === restoredCase.alg && set === restoredCase.set) {
+      return [restoredCase.scramble, restoredCase.auf];
     }
     return randomAlgScramble(alg, 2, currentConfig.randomization);
   });
@@ -114,6 +138,9 @@
       updateAndNext(3);
     } else if (event.key === '4') {
       updateAndNext(4);
+    } else if (event.key === 'Backspace') {
+      event.preventDefault();
+      undoLast();
     }
   }
 
@@ -132,11 +159,52 @@
     }
     const now = Date.now();
     const key = canonicalAlgKey(alg);
+    const existing = $knowledge[key];
+    lastReview = {
+      key,
+      prevProgress: existing ? { ...existing } : undefined,
+      alg,
+      set,
+      scramble,
+      auf,
+      prevRecentKeys: [...recentKeys],
+      prevReviewNow: reviewNow,
+      prevTieBreaker: tieBreaker,
+      prevShowSolution: showSolution,
+    };
+    restoredCase = null;
     $knowledge[key] = reviewAlg(getAlgProgress($knowledge, alg), difficulty, now);
     recentKeys = [...recentKeys.slice(-9), key];
     reviewNow = now;
     tieBreaker = Math.random();
     showSolution = false;
+  }
+
+  const undoLast = () => {
+    if (!lastReview) {
+      return;
+    }
+    const prev = lastReview;
+    lastReview = null;
+
+    const nextKnowledge = { ...$knowledge };
+    if (prev.prevProgress === undefined) {
+      delete nextKnowledge[prev.key];
+    } else {
+      nextKnowledge[prev.key] = prev.prevProgress;
+    }
+    $knowledge = nextKnowledge;
+
+    recentKeys = prev.prevRecentKeys;
+    reviewNow = prev.prevReviewNow;
+    tieBreaker = prev.prevTieBreaker;
+    showSolution = prev.prevShowSolution;
+    restoredCase = {
+      alg: prev.alg,
+      set: prev.set,
+      scramble: prev.scramble,
+      auf: prev.auf,
+    };
   }
 
   const selectionKnowledgeLevel = () => {
@@ -194,9 +262,18 @@
       mobileTab === "trainer" ? "flex" : "hidden lg:flex"
     }`}
   >
-    <p class="w-full text-center text-base sm:text-lg font-bold p-2 shrink-0">
-      {selectedArr.length} cases selected{selectedArr.length > 0 && dueCount > 0 ? ` (${dueCount} due)` : ""}
-    </p>
+    <div class="w-full flex items-center justify-between gap-2 p-2 shrink-0">
+      <p class="text-base sm:text-lg font-bold truncate">
+        {selectedArr.length} cases selected{selectedArr.length > 0 && dueCount > 0 ? ` (${dueCount} due)` : ""}
+      </p>
+      <NiceButton
+        handleClick={undoLast}
+        disabled={!lastReview}
+        className="px-2.5 py-1 text-xs sm:text-sm font-bold shrink-0"
+      >
+        Undo (Backspace)
+      </NiceButton>
+    </div>
     <div class="flex flex-col w-full p-2 text-sm sm:text-base shrink-0">
       <div class="flex gap-2 min-w-0">
         <p class="font-bold shrink-0">
